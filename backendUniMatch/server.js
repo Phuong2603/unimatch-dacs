@@ -97,7 +97,7 @@ const mailTransport = smtpConfigurationPresent
     })
     : null;
 if (process.env.NODE_ENV !== 'production') {
-    allowedOrigins.push('http://localhost:5500', 'http://127.0.0.1:5500', 'http://localhost:3000');
+    allowedOrigins.push('http://localhost:5500', 'http://127.0.0.1:5500', 'https://unimatch-dacs-api.onrender.com');
 }
 
 app.use(cors({

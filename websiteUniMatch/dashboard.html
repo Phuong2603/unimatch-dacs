@@ -273,7 +273,7 @@
             const isLiked = buttonElement.classList.contains('active');
             setFavoriteButtonState(buttonElement, !isLiked);
 
-            fetch(`http://localhost:3000/api/users/toggle-save/${roomId}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/users/toggle-save/${roomId}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -343,7 +343,7 @@
         // 2. KẾT NỐI API & PHÂN TRANG PHÒNG TRỌ
         // ==========================================
         function fetchRoomsFromBackend(searchKeyword = '') {
-            const apiUrl = searchKeyword ? `http://localhost:3000/api/rooms?search=${encodeURIComponent(searchKeyword)}` : 'http://localhost:3000/api/rooms';
+            const apiUrl = searchKeyword ? `https://unimatch-dacs-api.onrender.com/api/rooms?search=${encodeURIComponent(searchKeyword)}` : 'https://unimatch-dacs-api.onrender.com/api/rooms';
 
             Promise.all([
                 savedRoomsReady,
@@ -475,7 +475,7 @@
                 return;
             }
 
-            fetch('http://localhost:3000/api/rooms')
+            fetch('https://unimatch-dacs-api.onrender.com/api/rooms')
                 .then(res => res.json())
                 .then(allRooms => {
                     const filteredRooms = (allRooms || []).filter(room => {
@@ -545,7 +545,7 @@
         }
 
         function fetchMatesFromBackend() {
-            fetch('http://localhost:3000/api/mates')
+            fetch('https://unimatch-dacs-api.onrender.com/api/mates')
                 .then(response => response.json())
                 .then(mates => {
                     const container = document.getElementById('mates-container');
@@ -607,7 +607,7 @@
             const searchQuery = urlParams.get('search') || '';
             document.getElementById('searchInput').value = searchQuery;
             savedRoomsReady = localStorage.getItem('isLoggedIn') === 'true'
-                ? fetch('http://localhost:3000/api/users/saved-rooms')
+                ? fetch('https://unimatch-dacs-api.onrender.com/api/users/saved-rooms')
                     .then(response => {
                         if (!response.ok) throw new Error(`Tải danh sách yêu thích thất bại (${response.status}).`);
                         return response.json();

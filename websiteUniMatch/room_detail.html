@@ -407,7 +407,7 @@
 
             btnSave.innerHTML = ' Đang xử lý...';
 
-            fetch(`http://localhost:3000/api/users/toggle-save/${roomId}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/users/toggle-save/${roomId}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -596,7 +596,7 @@
             submitBtn.innerText = ' Đang lưu...';
             submitBtn.disabled = true;
 
-            fetch(`http://localhost:3000/api/rooms/${roomId}/reviews`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/rooms/${roomId}/reviews`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -637,7 +637,7 @@
             const urlParams = new URLSearchParams(window.location.search);
             const roomId = urlParams.get('id');
 
-            fetch(`http://localhost:3000/api/rooms/${roomId}/reviews/${reviewId}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/rooms/${roomId}/reviews/${reviewId}`, {
                 method: 'DELETE',
                 headers: {
                 }
@@ -675,7 +675,7 @@
 
             if (localStorage.getItem('isLoggedIn') === 'true') {
                 btnSave.disabled = true;
-                fetch('http://localhost:3000/api/users/saved-rooms')
+                fetch('https://unimatch-dacs-api.onrender.com/api/users/saved-rooms')
                     .then(res => {
                         if (!res.ok) throw new Error(`Tải trạng thái yêu thích thất bại (${res.status}).`);
                         return res.json();
@@ -696,7 +696,7 @@
                     });
             }
 
-            fetch(`http://localhost:3000/api/rooms/${roomId}`)
+            fetch(`https://unimatch-dacs-api.onrender.com/api/rooms/${roomId}`)
                 .then(res => {
                     if (!res.ok) throw new Error("Không tìm thấy phòng!");
                     return res.json();

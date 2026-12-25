@@ -526,7 +526,7 @@
             let bestMatches = [];
 
             try {
-                const res = await fetch('http://localhost:3000/api/mates');
+                const res = await fetch('https://unimatch-dacs-api.onrender.com/api/mates');
                 if (!res.ok) throw new Error(`Tải hồ sơ thất bại (${res.status})`);
                 const mates = await res.json();
                 const myName = (localStorage.getItem('userName') || '').trim().toLowerCase();

@@ -263,7 +263,7 @@
             btnLogin.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Đang xác thực...`;
             btnLogin.disabled = true;
 
-            fetch('http://localhost:3000/api/login', {
+            fetch('https://unimatch-dacs-api.onrender.com/api/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: email, password: password })
@@ -356,7 +356,7 @@
             btnRegister.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Đang tạo tài khoản...`;
             btnRegister.disabled = true;
 
-            fetch('http://localhost:3000/api/register', {
+            fetch('https://unimatch-dacs-api.onrender.com/api/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, email, phone, password, accountType })

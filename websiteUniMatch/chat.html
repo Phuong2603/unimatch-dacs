@@ -553,7 +553,7 @@
     <script>
         fetch('footer.html').then(r => r.text()).then(d => document.getElementById('footer-placeholder').innerHTML = d).catch(() => {});
 
-        const BACKEND_URL = 'http://localhost:3000';
+        const BACKEND_URL = 'https://unimatch-dacs-api.onrender.com';
         const BOT_NAME = 'UniMatch Bot';
         const DEFAULT_BOT_WELCOME = `Xin chào bạn! Mình là Trợ lý UniMatch.\n\nMình có thể hỗ trợ bạn tham khảo:\n•  Tra cứu các tin phòng đang hiển thị trên UniMatch.\n•  Chia sẻ lưu ý an toàn khi tìm phòng. Nền tảng chưa xác minh danh tính hoặc bảo chứng giao dịch.\n•  Gợi ý các hồ sơ đang tìm người ở ghép.\n\nBạn cần mình tìm phòng hay tìm bạn ở ghép hôm nay?`;
 

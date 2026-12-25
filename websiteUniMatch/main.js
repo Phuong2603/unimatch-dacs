@@ -115,7 +115,7 @@ function renderNavbarAuth() {
 
 window.logout = async function () {
     try {
-        const response = await fetch('http://localhost:3000/api/logout', { method: 'POST' });
+        const response = await fetch('https://unimatch-dacs-api.onrender.com/api/logout', { method: 'POST' });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message || 'Không thể đăng xuất lúc này.');
         localStorage.clear();
@@ -150,7 +150,7 @@ function initNotificationSystem() {
     // 2. Kết nối Socket để nhận thông báo tức thời
     loadSocketIOLibrary(() => {
         if (!globalSocket) {
-            globalSocket = io("http://localhost:3000", {
+            globalSocket = io("https://unimatch-dacs-api.onrender.com", {
                 transports: ['websocket', 'polling'],
                 withCredentials: true
             });
@@ -196,7 +196,7 @@ function loadNotificationsFromAPI() {
 
     if (!container || !badge) return;
 
-    fetch('http://localhost:3000/api/notifications', {
+    fetch('https://unimatch-dacs-api.onrender.com/api/notifications', {
         headers: {  }
     })
     .then(res => res.json())
@@ -291,7 +291,7 @@ window.markAllNotificationsRead = function (event) {
         btn.classList.remove('text-primary');
     }
 
-    fetch('http://localhost:3000/api/notifications/mark-read', {
+    fetch('https://unimatch-dacs-api.onrender.com/api/notifications/mark-read', {
         method: 'PUT',
         headers: {  }
     }).catch(() => {});

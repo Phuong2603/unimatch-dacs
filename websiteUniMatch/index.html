@@ -274,7 +274,7 @@
                 };
             }
 
-            fetch('http://localhost:3000/api/rooms')
+            fetch('https://unimatch-dacs-api.onrender.com/api/rooms')
                 .then(res => {
                     if (!res.ok) throw new Error(`Tải số lượng phòng thất bại (${res.status})`);
                     return res.json();
@@ -288,7 +288,7 @@
                     document.getElementById('live-room-count').title = 'Không tải được số lượng phòng';
                 });
 
-            fetch('http://localhost:3000/api/mates')
+            fetch('https://unimatch-dacs-api.onrender.com/api/mates')
                 .then(res => {
                     if (!res.ok) throw new Error(`Tải số lượng hồ sơ thất bại (${res.status})`);
                     return res.json();

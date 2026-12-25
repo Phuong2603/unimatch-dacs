@@ -664,10 +664,10 @@ try {
 try {
     const [roomsRes, matesRes] = await Promise.all([
         roles.includes('landlord')
-            ? fetch('http://localhost:3000/api/users/my-rooms')
+            ? fetch('https://unimatch-dacs-api.onrender.com/api/users/my-rooms')
             : Promise.resolve({ ok: false }),
         roles.includes('student')
-            ? fetch('http://localhost:3000/api/users/my-mates')
+            ? fetch('https://unimatch-dacs-api.onrender.com/api/users/my-mates')
             : Promise.resolve({ ok: false })
     ]);
     const myRooms = roomsRes.ok ? await roomsRes.json() : [];

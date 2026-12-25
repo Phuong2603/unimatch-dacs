@@ -164,7 +164,7 @@
                 </div>
             `;
 
-            fetch('http://localhost:3000/api/users/saved-rooms', {
+            fetch('https://unimatch-dacs-api.onrender.com/api/users/saved-rooms', {
                 headers: {
                     'Content-Type': 'application/json'
                 }
@@ -355,7 +355,7 @@
         function removeSavedRoom(roomId) {
             if (localStorage.getItem('isLoggedIn') !== 'true') return;
 
-            fetch(`http://localhost:3000/api/users/toggle-save/${roomId}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/users/toggle-save/${roomId}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

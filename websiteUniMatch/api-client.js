@@ -1,5 +1,5 @@
 (() => {
-    const apiBaseUrl = window.UNIMATCH_API_BASE_URL || 'http://localhost:3000';
+    const apiBaseUrl = window.UNIMATCH_API_BASE_URL || 'https://unimatch-dacs-api.onrender.com';
     const apiOrigin = new URL(apiBaseUrl).origin;
     const csrfStorageKey = 'unimatch_csrf_token';
     const nativeFetch = window.fetch.bind(window);

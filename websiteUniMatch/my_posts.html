@@ -337,7 +337,7 @@
                     <p class="text-muted mt-2 fw-medium small">Đang tải bài đăng của bạn...</p>
                 </div>`;
 
-            fetch('http://localhost:3000/api/users/my-rooms', {
+            fetch('https://unimatch-dacs-api.onrender.com/api/users/my-rooms', {
                 headers: {}
             })
                 .then(res => res.json())
@@ -439,7 +439,7 @@
             const emptyState = document.getElementById('empty-mates-state');
 
             emptyState.classList.add('d-none');
-            fetch('http://localhost:3000/api/users/my-mates', {
+            fetch('https://unimatch-dacs-api.onrender.com/api/users/my-mates', {
                 headers: {}
             })
                 .then(res => res.json())
@@ -500,7 +500,7 @@
             toggleBtn.disabled = true;
             toggleBtn.innerHTML = ' Đang lưu...';
 
-            fetch(`http://localhost:3000/api/rooms/${postId}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/rooms/${postId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -590,7 +590,7 @@
                 utilities: utilitiesArray
             };
 
-            fetch(`http://localhost:3000/api/rooms/${roomId}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/rooms/${roomId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -613,7 +613,7 @@
         // XÓA PHÒNG
         function deletePost(postId) {
             if (!confirm(" Bạn có chắc chắn muốn xóa bài đăng phòng này vĩnh viễn không?")) return;
-            fetch(`http://localhost:3000/api/rooms/${postId}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/rooms/${postId}`, {
                 method: 'DELETE'
             })
                 .then(async res => {
@@ -633,7 +633,7 @@
         // XÓA HỒ SƠ GHÉP
         function deleteMate(id) {
             if (!confirm(" Bạn có chắc chắn muốn gỡ hồ sơ ghép này không?")) return;
-            fetch(`http://localhost:3000/api/mates/${id}`, {
+            fetch(`https://unimatch-dacs-api.onrender.com/api/mates/${id}`, {
                 method: 'DELETE'
             })
                 .then(async res => {
