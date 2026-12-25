@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Đăng nhập & Đăng ký - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-tab-btn {
+            font-weight: 700;
+            font-size: 0.9rem;
+            border-radius: 50rem !important;
+            transition: all 0.2s ease;
+        }
+        .form-label {
+            font-size: 0.82rem;
+            margin-bottom: 0.3rem;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+    <div class="container py-4 app-container d-flex flex-column justify-content-center" style="min-height: 100vh;">
+        <div class="card p-4 p-md-5 shadow-sm mx-auto border-0 rounded-4" style="width: 100%; max-width: 480px;">
+            
+            <!-- Header -->
+            <div class="text-center mb-3">
+                <div class="d-flex justify-content-start align-items-center mb-3">
+                    <a href="index.html" class="text-decoration-none text-muted small fw-medium">
+                        <svg class="me-1" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9"/></svg>
+                        Trang chủ
+                    </a>
+                </div>
+                <span class="unimatch-logo-mark mb-2" aria-hidden="true"><img src="assets/unimatch-logo.png" alt=""></span>
+                <h3 class="text-primary fw-bold mb-1" id="auth-title">Đăng nhập UniMatch</h3>
+                <p class="text-muted small mb-0" id="auth-subtitle">Tìm phòng và kết nối người ở ghép quanh trường</p>
+            </div>
+
+            <!-- Thanh chuyển Tab Đăng nhập / Đăng ký -->
+            <div class="bg-light p-1 rounded-pill d-flex mb-4 border">
+                <button type="button" id="tab-btn-login" class="btn btn-primary w-50 py-2 auth-tab-btn shadow-sm" onclick="switchAuthMode('login')">
+                    Đăng nhập
+                </button>
+                <button type="button" id="tab-btn-register" class="btn btn-light text-secondary w-50 py-2 auth-tab-btn" onclick="switchAuthMode('register')">
+                    Đăng ký tài khoản
+                </button>
+            </div>
+
+            <!-- Vùng hiển thị thông báo lỗi / thành công dùng chung -->
+            <div id="auth-error" class="alert alert-danger p-2 px-3 small d-none rounded-3 mb-3" role="alert"></div>
+            <div id="auth-success" class="alert alert-success p-2 px-3 small d-none rounded-3 mb-3" role="alert"></div>
+
+            <!-- ================= FORM 1: ĐĂNG NHẬP ================= -->
+            <form id="login-form" onsubmit="event.preventDefault(); handleLogin();">
+                <div class="mb-3">
+                    <label for="login-email" class="form-label fw-bold text-secondary">Email sinh viên / cá nhân</label>
+                    <input id="login-email" type="email" class="form-control py-2" placeholder="nguyenvana@nttu.edu.vn" autocomplete="email" required>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="login-password" class="form-label fw-bold text-secondary mb-0">Mật khẩu</label>
+                        <a href="forgot_password.html" class="text-decoration-none small text-muted" style="font-size: 0.78rem;">Quên mật khẩu?</a>
+                    </div>
+                    <input id="login-password" type="password" class="form-control py-2" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+                </div>
+
+                <!-- Cam kết bảo mật dữ liệu -->
+                <div class="d-flex align-items-center gap-2 mb-4 p-2 px-3 bg-light rounded-3 border small text-secondary" style="font-size: 0.76rem;">
+                    <svg class="flex-shrink-0 text-primary" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Không chia sẻ mật khẩu hoặc gửi CCCD qua chat. Thông tin danh tính chưa được xác minh.</span>
+                </div>
+
+                <button id="btn-login" type="submit" class="btn btn-primary w-100 py-2.5 fw-bold mb-3 rounded-pill shadow-sm">
+                    Đăng nhập ngay
+                    <svg class="ms-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+
+                <div class="text-center small">
+                    <span class="text-muted">Chưa có tài khoản? </span>
+                    <a href="#" onclick="event.preventDefault(); switchAuthMode('register');" class="text-primary fw-bold text-decoration-none">Đăng ký ngay</a>
+                </div>
+            </form>
+
+            <!-- ================= FORM 2: ĐĂNG KÝ TÀI KHOẢN ================= -->
+            <form id="register-form" class="d-none" onsubmit="event.preventDefault(); handleRegister();">
+                
+                <!-- 1. Họ và tên -->
+                <div class="mb-2.5 mb-3">
+                    <label for="reg-name" class="form-label fw-bold text-secondary">Họ và tên <span class="text-danger">*</span></label>
+                    <input id="reg-name" type="text" class="form-control py-2" placeholder="Ví dụ: Đào Hoài Phương" required>
+                </div>
+
+                <fieldset class="mb-3">
+                    <legend class="form-label fw-bold text-secondary mb-2">Bạn tham gia UniMatch với vai trò nào? <span class="text-danger">*</span></legend>
+                    <div class="d-flex flex-column gap-2">
+                        <label class="form-check border rounded-3 p-2 ps-5 mb-0">
+                            <input class="form-check-input" type="radio" name="reg-account-type" value="student" checked required>
+                            <span class="form-check-label fw-semibold">Sinh viên / người thuê</span>
+                            <span class="d-block small text-muted">Tìm phòng, người ở ghép, đặt lịch xem và quản lý hóa đơn thuê.</span>
+                        </label>
+                        <label class="form-check border rounded-3 p-2 ps-5 mb-0">
+                            <input class="form-check-input" type="radio" name="reg-account-type" value="landlord">
+                            <span class="form-check-label fw-semibold">Chủ trọ</span>
+                            <span class="d-block small text-muted">Đăng tin phòng, quản lý người thuê và lập hóa đơn.</span>
+                        </label>
+                        <label class="form-check border rounded-3 p-2 ps-5 mb-0">
+                            <input class="form-check-input" type="radio" name="reg-account-type" value="both">
+                            <span class="form-check-label fw-semibold">Cả hai</span>
+                            <span class="d-block small text-muted">Dùng đồng thời các chức năng tìm thuê và cho thuê.</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <!-- 2. Email & Số điện thoại -->
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-sm-7">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label for="reg-email" class="form-label fw-bold text-secondary">Email trường (.edu.vn) <span class="text-danger">*</span></label>
+                            <span id="email-role-badge" class="badge bg-light text-secondary border mb-1" style="font-size: 0.62rem;">Cần email .edu.vn</span>
+                        </div>
+                        <input id="reg-email" type="email" class="form-control py-2" placeholder="mssv@nttu.edu.vn" oninput="checkEmailDomain()" required>
+                    </div>
+                    <div class="col-12 col-sm-5">
+                        <label for="reg-phone" class="form-label fw-bold text-secondary">SĐT / Zalo <span class="text-danger">*</span></label>
+                        <input id="reg-phone" type="tel" class="form-control py-2" placeholder="Nhập đủ 10 chữ số" maxlength="10" inputmode="numeric" required>
+                    </div>
+                </div>
+
+                <div class="small text-muted mb-3" role="note">
+                    Email .edu.vn được gắn nhãn xác thực demo theo định dạng, không gửi email. Thông tin CCCD demo chỉ kiểm tra đủ 10 số, không đối chiếu thật.
+                </div>
+
+                <!-- 4. Mật khẩu & Nhập lại mật khẩu -->
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="reg-password" class="form-label fw-bold text-secondary">Mật khẩu <span class="text-danger">*</span></label>
+                        <input id="reg-password" type="password" class="form-control py-2" placeholder="10–72 ký tự" minlength="10" maxlength="72" autocomplete="new-password" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="reg-confirm-password" class="form-label fw-bold text-secondary">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                        <input id="reg-confirm-password" type="password" class="form-control py-2" placeholder="Nhập lại mật khẩu" minlength="10" maxlength="72" autocomplete="new-password" required>
+                    </div>
+                </div>
+
+                <!-- 5. Checkbox tuân thủ Nghị định 13/2023/NĐ-CP -->
+                <div class="form-check mb-3 small">
+                    <input class="form-check-input" type="checkbox" id="reg-terms" required>
+                    <label class="form-check-label text-muted" for="reg-terms" style="font-size: 0.78rem;">
+                        Tôi đồng ý với việc UniMatch xử lý họ tên, email, số điện thoại và thông tin tài khoản để cung cấp dịch vụ. Việc tạo tài khoản không đồng nghĩa với xác minh danh tính hoặc tình trạng sinh viên.
+                    </label>
+                </div>
+
+                <button id="btn-register" type="submit" class="btn btn-success w-100 py-2.5 fw-bold mb-3 rounded-pill shadow-sm">
+                    Tạo tài khoản
+                </button>
+
+                <div class="text-center small">
+                    <span class="text-muted">Đã có tài khoản? </span>
+                    <a href="#" onclick="event.preventDefault(); switchAuthMode('login');" class="text-primary fw-bold text-decoration-none">Đăng nhập ngay</a>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- MODAL CHÍNH SÁCH BẢO MẬT & TUÂN THỦ NGHỊ ĐỊNH 13/2023/NĐ-CP -->
+    <div class="modal fade" id="privacyPolicyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header bg-dark text-white border-0 rounded-top-4 px-4 py-3">
+                    <h6 class="modal-title fw-bold mb-0">Dữ liệu & bảo mật</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 small text-secondary" style="line-height: 1.65;">
+                    <p class="fw-bold text-dark mb-2">UniMatch sử dụng họ tên, email, số điện thoại và mật khẩu để tạo, bảo vệ tài khoản. Chỉ nhập số CCCD giả trong mục demo; không nhập CCCD thật.</p>
+                    <ul class="ps-3 mb-3">
+                        <li class="mb-2">Mật khẩu được băm bằng bcrypt ở máy chủ; không sử dụng lại mật khẩu từ dịch vụ khác.</li>
+                        <li class="mb-2">Email trường chỉ được đánh dấu theo đuôi .edu.vn; số điện thoại và CCCD demo chỉ kiểm tra định dạng. Không gửi email hoặc đối chiếu cơ sở dữ liệu thật.</li>
+                        <li>Khôi phục mật khẩu qua email, E-KYC và yêu cầu xóa dữ liệu chưa được tích hợp.</li>
+                    </ul>
+                    <p class="mb-0">Thông tin này chưa thay thế chính sách quyền riêng tư và điều khoản sử dụng chính thức.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showError(msg) {
+            const errorDiv = document.getElementById('auth-error');
+            errorDiv.innerText = msg;
+            errorDiv.classList.remove('d-none');
+        }
+
+        function clearAlerts() {
+            document.getElementById('auth-error').classList.add('d-none');
+            document.getElementById('auth-success').classList.add('d-none');
+        }
+
+        // Chuyển đổi mượt mà giữa 2 Tab Đăng nhập & Đăng ký
+        function switchAuthMode(mode) {
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const btnTabLogin = document.getElementById('tab-btn-login');
+            const btnTabReg = document.getElementById('tab-btn-register');
+            const title = document.getElementById('auth-title');
+            const subtitle = document.getElementById('auth-subtitle');
+
+            clearAlerts();
+
+            if (mode === 'register') {
+                loginForm.classList.add('d-none');
+                regForm.classList.remove('d-none');
+                btnTabReg.className = 'btn btn-primary w-50 py-2 auth-tab-btn shadow-sm';
+                btnTabLogin.className = 'btn btn-light text-secondary w-50 py-2 auth-tab-btn';
+                title.innerText = 'Tạo tài khoản UniMatch';
+                subtitle.innerText = 'Tạo tài khoản để bắt đầu kết nối trên UniMatch';
+            } else {
+                regForm.classList.add('d-none');
+                loginForm.classList.remove('d-none');
+                btnTabLogin.className = 'btn btn-primary w-50 py-2 auth-tab-btn shadow-sm';
+                btnTabReg.className = 'btn btn-light text-secondary w-50 py-2 auth-tab-btn';
+                title.innerText = 'Đăng nhập UniMatch';
+                subtitle.innerText = 'Tìm phòng và kết nối người ở ghép quanh trường';
+            }
+        }
+
+        function checkEmailDomain() {
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const badge = document.getElementById('email-role-badge');
+            if (!email) {
+                badge.className = "badge bg-light text-secondary border mb-1";
+                badge.innerText = "Cần email .edu.vn";
+                return;
+            }
+            if (/^[^\s@]+@[^\s@]+\.edu\.vn$/i.test(email)) {
+                badge.className = "badge bg-success-subtle text-success border border-success-subtle mb-1";
+                badge.innerText = "Xác thực demo theo định dạng";
+            } else {
+                badge.className = "badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mb-1";
+                badge.innerText = "Cần email có đuôi .edu.vn";
+            }
+        }
+
+        // Xử lý Đăng nhập
+        function handleLogin() {
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const btnLogin = document.getElementById('btn-login');
+
+            clearAlerts();
+
+            if (!email || !password) {
+                showError(" Vui lòng nhập đầy đủ Email và Mật khẩu.");
+                return;
+            }
+
+            btnLogin.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Đang xác thực...`;
+            btnLogin.disabled = true;
+
+            fetch('http://localhost:3000/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: email, password: password })
+            })
+            .then(async (response) => {
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.message || "Tài khoản hoặc mật khẩu không chính xác!");
+                }
+                if (!data.csrfToken || !data.user) {
+                    throw new Error("Máy chủ trả về dữ liệu đăng nhập không hợp lệ.");
+                }
+
+                localStorage.setItem('isLoggedIn', 'true');
+                window.setUniMatchCsrfToken(data.csrfToken);
+
+                const userInfo = data.user || {};
+                const finalName = userInfo.name || email.split('@')[0];
+                const finalAvatar = userInfo.avatar || (finalName.substring(0, 2)).toUpperCase();
+                const finalId = userInfo.id || userInfo._id || '';
+
+                localStorage.setItem('userName', finalName);
+                localStorage.setItem('userAvatar', finalAvatar);
+                localStorage.setItem('userId', finalId);
+                localStorage.setItem('userPhone', userInfo.phone || '');
+
+                localStorage.setItem('user', JSON.stringify({
+                    id: finalId,
+                    name: finalName,
+                    avatar: finalAvatar,
+                    email: userInfo.email || email,
+                    accountStatus: userInfo.accountStatus || 'active',
+                    educationEmailStatus: userInfo.educationEmailStatus || 'unverified',
+                    identityStatus: userInfo.identityStatus || 'not_verified',
+                    identityDemoStatus: userInfo.identityDemoStatus || 'not_verified',
+                    ekycStatus: userInfo.ekycStatus || 'not_verified',
+                    roles: userInfo.roles || ['student']
+                }));
+                localStorage.setItem('userRoles', JSON.stringify(userInfo.roles || ['student']));
+
+                window.location.href = 'dashboard.html';
+            })
+            .catch(error => {
+                showError(` ${error.message}`);
+                btnLogin.innerHTML = 'Đăng nhập ngay ➔';
+                btnLogin.disabled = false;
+            });
+        }
+
+        // Xử lý Đăng ký đầy đủ + Tự động đăng nhập
+        function handleRegister() {
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const phone = document.getElementById('reg-phone').value.trim();
+            const password = document.getElementById('reg-password').value;
+            const confirmPassword = document.getElementById('reg-confirm-password').value;
+            const accountType = document.querySelector('input[name="reg-account-type"]:checked')?.value || '';
+            const successDiv = document.getElementById('auth-success');
+            const btnRegister = document.getElementById('btn-register');
+
+            clearAlerts();
+
+            if (!name || !email || !phone || !password || !confirmPassword || !accountType || !document.getElementById('reg-terms').checked) {
+                showError(" Vui lòng điền đủ thông tin, chọn vai trò và xác nhận nội dung xử lý dữ liệu.");
+                return;
+            }
+
+            const educationEmailRegex = /^[^\s@]+@[^\s@]+\.edu\.vn$/i;
+            if (!educationEmailRegex.test(email)) {
+                showError(" Email đăng ký phải có đuôi .edu.vn. Đây chỉ là kiểm tra định dạng demo, không gửi email xác minh.");
+                return;
+            }
+
+            const phoneRegex = /^\d{10}$/;
+            if (!phoneRegex.test(phone)) {
+                showError(" Số điện thoại cần đúng 10 chữ số.");
+                return;
+            }
+
+            if (password.length < 10 || password.length > 72) {
+                showError(" Mật khẩu phải có độ dài từ 10 đến 72 ký tự.");
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                showError(" Mật khẩu xác nhận không trùng khớp. Vui lòng kiểm tra lại.");
+                return;
+            }
+
+            btnRegister.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Đang tạo tài khoản...`;
+            btnRegister.disabled = true;
+
+            fetch('http://localhost:3000/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, phone, password, accountType })
+            })
+            .then(async (res) => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || "Không thể đăng ký tài khoản!");
+                if (!data.csrfToken || !data.user) {
+                    throw new Error("Máy chủ chưa hoàn tất tạo phiên đăng nhập.");
+                }
+
+                const userKey = `profile_pref_${name.toLowerCase()}`;
+                const initPrefs = { phone };
+                localStorage.setItem(userKey, JSON.stringify(initPrefs));
+
+                successDiv.innerText = "Tạo tài khoản thành công. Đang đăng nhập...";
+                successDiv.classList.remove('d-none');
+
+                localStorage.setItem('isLoggedIn', 'true');
+                window.setUniMatchCsrfToken(data.csrfToken);
+                localStorage.setItem('userName', data.user.name);
+                localStorage.setItem('userAvatar', data.user.avatar || data.user.name.substring(0, 2).toUpperCase());
+                localStorage.setItem('userId', data.user.id);
+                localStorage.setItem('userPhone', data.user.phone || '');
+                localStorage.setItem('userRoles', JSON.stringify(data.user.roles || ['student']));
+                localStorage.setItem('user', JSON.stringify(data.user));
+                window.location.href = 'dashboard.html';
+            })
+            .catch(err => {
+                showError(` ${err.message}`);
+                btnRegister.disabled = false;
+                btnRegister.innerHTML = 'Tạo tài khoản';
+            });
+        }
+
+        // Tự động mở tab Đăng ký nếu đường dẫn có ?mode=register
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('mode') === 'register') {
+                switchAuthMode('register');
+            }
+        });
+    </script>
+</body>
+
+</html>

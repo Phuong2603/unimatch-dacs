@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Đã lưu - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .rented-saved-card .room-img {
+            filter: grayscale(55%);
+            opacity: 0.75;
+        }
+
+        .split-price-box {
+            background-color: #f0fdf4;
+            border: 1px dashed #86efac;
+            color: #166534;
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 0.78rem;
+        }
+
+        .best-choice-col {
+            background-color: #f0f9ff !important;
+            border: 2px solid #0d6efd !important;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4" style="max-width: 1100px; min-height: 100vh;">
+        <!-- Header & Nút So sánh thông minh -->
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="fw-bold mb-0">
+                    <svg class="me-1 text-primary" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z" />
+                    </svg>
+                    Danh sách yêu thích
+                    <span id="saved-count" class="badge bg-danger rounded-pill fs-6 ms-2 d-none">0</span>
+                </h3>
+            </div>
+            <button id="btn-compare-rooms" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm d-none"
+                onclick="openCompareModal()">
+                <svg class="me-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 4h6v16H5zM13 8h6v12h-6z" />
+                    <path d="M3 20h18" />
+                </svg>
+                So sánh & Gợi ý phòng tối ưu
+            </button>
+        </div>
+
+        <!-- Sân bãi chứa các phòng đã lưu -->
+        <div class="row g-4" id="saved-rooms-container">
+            <!-- JS sẽ bơm dữ liệu vào đây -->
+        </div>
+
+        <!-- Trạng thái trống (Nếu chưa lưu phòng nào) -->
+        <div id="empty-state" class="text-center py-5 d-none bg-white rounded-4 shadow-sm border mt-2">
+            <div class="mb-3 text-primary" aria-hidden="true">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z" />
+                </svg>
+            </div>
+            <h4 class="fw-bold text-dark">Bạn chưa lưu căn phòng nào!</h4>
+            <p class="text-muted">Hãy ra Bảng tin và thả tim những căn phòng bạn ưng ý để xem lại hoặc so sánh giá nhé.
+            </p>
+            <button class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm mt-2"
+                onclick="window.location.href='dashboard.html'"> Khám phá ngay</button>
+        </div>
+    </div>
+
+    <!-- MODAL SO SÁNH PHÒNG THEO GIÁ VÀ TIỆN ÍCH -->
+    <div class="modal fade" id="compareRoomsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header bg-light border-bottom px-4 py-3">
+                    <div>
+                        <h5 class="modal-title fw-bold text-primary mb-0">So sánh phòng</h5>
+                        <small class="text-muted">Tham khảo giá thuê và số tiện ích; chưa tính vị trí, chất lượng hoặc
+                            độ tin cậy của tin đăng.</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="ai-recommendation-banner"
+                        class="alert alert-primary border-0 rounded-4 shadow-sm mb-4 d-flex align-items-center gap-3">
+                        <!-- Nhận xét tự động từ thuật toán tối ưu -->
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle text-center mb-0" id="compare-table">
+                            <!-- Nội dung bảng so sánh được tạo động -->
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3 bg-light">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4 fw-bold"
+                        data-bs-dismiss="modal">Đóng bảng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nạp Footer -->
+    <div id="footer-placeholder"></div>
+
+    <!-- Scripts chung -->
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        fetch('footer.html')
+            .then(res => res.text())
+            .then(data => {
+                const footer = document.getElementById('footer-placeholder');
+                if (footer) footer.innerHTML = data;
+            })
+            .catch(() => { });
+    </script>
+
+    <!-- KẾT NỐI API VÀ QUẢN LÝ PHÒNG ĐÃ LƯU -->
+    <script>
+        let savedRoomsCache = [];
+
+        // Chuyển chuỗi giá tiền sang số nguyên để tính toán
+        function parsePriceNumber(priceStr) {
+            if (!priceStr) return 0;
+            const digits = priceStr.toString().replace(/\D/g, '');
+            return parseInt(digits, 10) || 0;
+        }
+
+        // Kiểm tra phòng đã được chốt thuê hay chưa
+        function checkIsRoomRented(room) {
+            return Boolean(room && room.status === 'rented');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainContainer = document.querySelector('.container');
+
+            if (localStorage.getItem('isLoggedIn') !== 'true') {
+                renderRequireLogin(mainContainer);
+                return;
+            }
+
+            const container = document.getElementById('saved-rooms-container');
+            const emptyState = document.getElementById('empty-state');
+            const savedCountBadge = document.getElementById('saved-count');
+            const compareBtn = document.getElementById('btn-compare-rooms');
+
+            emptyState.classList.add('d-none');
+            container.innerHTML = `
+                <div class="col-12 text-center my-5">
+                    <div class="spinner-border text-primary mb-2" style="width: 2.2rem; height: 2.2rem; border-width: 0.25rem;" role="status"></div>
+                    <p class="text-muted mt-3 fw-medium">Đang tải danh sách yêu thích...</p>
+                </div>
+            `;
+
+            fetch('http://localhost:3000/api/users/saved-rooms', {
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+                .then(async res => {
+                    if (res.status === 401 || res.status === 403) {
+                        localStorage.removeItem('isLoggedIn');
+                        renderRequireLogin(mainContainer, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!");
+                        return null;
+                    }
+                    if (!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        throw new Error(errData.message || `Lỗi máy chủ (${res.status})`);
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    if (!data) return;
+
+                    savedRoomsCache = Array.isArray(data) ? data.filter(room => room !== null) : [];
+                    container.innerHTML = '';
+
+                    savedCountBadge.innerText = savedRoomsCache.length;
+                    savedCountBadge.classList.remove('d-none');
+
+                    if (savedRoomsCache.length === 0) {
+                        emptyState.classList.remove('d-none');
+                        compareBtn.classList.add('d-none');
+                        return;
+                    }
+
+                    // Hiển thị nút So sánh khi có ít nhất 1 phòng đã lưu
+                    compareBtn.classList.remove('d-none');
+
+                    savedRoomsCache.forEach(room => {
+                        const defaultImg = "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800";
+                        const requestedImage = room.image || (room.images && room.images.length > 0 ? room.images[0] : '');
+                        const roomImg = typeof requestedImage === 'string'
+                            && /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\//.test(requestedImage)
+                            ? requestedImage
+                            : defaultImg;
+
+                        const utilities = Array.isArray(room.utilities) ? room.utilities : (room.utilities ? room.utilities.split(',') : []);
+                        const utilitiesHtml = utilities.map(util => `<span class="badge bg-light text-dark border">${escapeHtml(util.trim())}</span>`).join(' ');
+
+                        const isRented = checkIsRoomRented(room);
+                        const statusBadgeHtml = isRented
+                            ? `<span class="position-absolute top-0 start-0 m-2 badge bg-secondary text-white px-3 py-2 rounded-pill shadow-sm"> Đã có người thuê</span>`
+                            : `<span class="position-absolute top-0 start-0 m-2 badge bg-success text-white px-3 py-1 rounded-pill shadow-sm"> Đang còn trống</span>`;
+
+                        // Tính toán giá chia đôi nếu ở ghép 2 người
+                        const priceNum = parsePriceNumber(room.price);
+                        const splitPriceText = priceNum > 0
+                            ? new Intl.NumberFormat('vi-VN').format(Math.round(priceNum / 2)) + 'đ/người'
+                            : 'Thỏa thuận';
+
+                        container.innerHTML += `
+                        <div class="col-12 col-md-6 col-lg-4" id="room-card-${room._id}">
+                            <div class="card listing-card shadow-sm h-100 border-0 rounded-4 overflow-hidden ${isRented ? 'rented-saved-card' : ''}">
+                                <div class="position-relative">
+                                    <img src="${escapeHtml(roomImg)}" class="room-img w-100" style="height: 200px; object-fit: cover;" alt="Phòng trọ" onerror="this.src='${defaultImg}'">
+                                    ${statusBadgeHtml}
+                                    <button type="button" class="position-absolute top-0 end-0 m-2 btn-favorite active border-0 bg-white rounded-circle shadow-sm text-danger" style="width: 36px; height: 36px;" onclick="removeSavedRoom('${room._id}')" aria-label="Bỏ lưu phòng" title="Bỏ lưu">
+                                        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z"/></svg>
+                                    </button>
+                                </div>
+                                <div class="card-body d-flex flex-column p-3">
+                                    <h6 class="fw-bold text-dark mb-1 text-truncate">${escapeHtml(room.title || 'Phòng trọ sinh viên')}</h6>
+                                    <div class="d-flex align-items-baseline justify-content-between mb-2">
+                                        <h5 class="fw-bold text-primary mb-0">${escapeHtml(room.price || 'Thỏa thuận')}</h5>
+                                        <small class="text-muted">${escapeHtml(room.area || '25 m²')}</small>
+                                    </div>
+                                    <div class="split-price-box mb-2 fw-medium">
+                                         Ở ghép 2 người: <strong>~${splitPriceText}</strong>
+                                    </div>
+                                    <p class="text-muted small mb-2 text-truncate">${escapeHtml(room.address || 'Khu vực chưa cập nhật')}</p>
+                                    <div class="d-flex gap-1 mb-3 flex-wrap">${utilitiesHtml}</div>
+                                    <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-2 py-1">Chưa xác minh</span>
+                                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="window.location.href='room_detail.html?id=${room._id}'">Xem chi tiết</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    });
+                })
+                .catch(err => {
+                    container.textContent = `Lỗi tải dữ liệu: ${err.message}`;
+                });
+        });
+
+        // Mở bảng So sánh thông minh (Tối đa 4 phòng đầu tiên để bảng đẹp nhất)
+        function openCompareModal() {
+            if (!savedRoomsCache || savedRoomsCache.length === 0) return;
+
+            const roomsToCompare = savedRoomsCache.slice(0, 4);
+            let bestRoom = null;
+            let bestScore = -999999;
+
+            // Xếp hạng tham khảo theo giá khai báo và số tiện ích; không đánh giá chất lượng phòng.
+            roomsToCompare.forEach(r => {
+                const priceNum = parsePriceNumber(r.price);
+                if (!Number.isFinite(priceNum) || priceNum <= 0) return;
+                const utilsCount = Array.isArray(r.utilities) ? r.utilities.length : 0;
+                const isRented = checkIsRoomRented(r);
+                const score = (utilsCount * 600000) - priceNum - (isRented ? 10000000 : 0);
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestRoom = r;
+                }
+            });
+
+            const banner = document.getElementById('ai-recommendation-banner');
+            if (bestRoom) {
+                const splitBest = new Intl.NumberFormat('vi-VN').format(Math.round(parsePriceNumber(bestRoom.price) / 2)) + 'đ';
+                banner.innerHTML = `
+                    <div>
+                        <div class="fw-bold text-dark">Gợi ý theo giá và tiện ích: <span class="text-primary">"${escapeHtml(bestRoom.title || 'Phòng chưa có tiêu đề')}"</span></div>
+                        <div class="small text-secondary">Xếp hạng chỉ dựa trên giá và số tiện ích được khai báo. Nếu chia đều cho 2 người, giá phòng tương đương khoảng <strong>${escapeHtml(splitBest)}/người/tháng</strong>; chưa bao gồm các chi phí khác.</div>
+                    </div>
+                `;
+            } else {
+                banner.textContent = 'Chưa đủ dữ liệu giá để đưa ra gợi ý so sánh.';
+            }
+
+            const table = document.getElementById('compare-table');
+            const headersHtml = roomsToCompare.map(r => {
+                const isBest = bestRoom && bestRoom._id === r._id;
+                return `
+                    <th class="p-3 ${isBest ? 'best-choice-col' : ''}" style="min-width: 200px;">
+                        ${isBest ? '<span class="badge bg-primary rounded-pill mb-2"> Tối ưu nhất</span><br>' : ''}
+                        <div class="fw-bold text-dark">${escapeHtml(r.title || 'Phòng chưa có tiêu đề')}</div>
+                    </th>`;
+            }).join('');
+
+            const priceRow = roomsToCompare.map(r => `<td class="fw-bold text-primary fs-6">${escapeHtml(r.price || 'Thỏa thuận')}</td>`).join('');
+            const splitRow = roomsToCompare.map(r => {
+                const p = parsePriceNumber(r.price);
+                return `<td class="text-success fw-bold">${p > 0 ? '~' + new Intl.NumberFormat('vi-VN').format(Math.round(p / 2)) + 'đ/người' : '--'}</td>`;
+            }).join('');
+            const addrRow = roomsToCompare.map(r => `<td class="small text-secondary">${escapeHtml(r.address || 'Khu vực chưa cập nhật')}</td>`).join('');
+            const utilsRow = roomsToCompare.map(r => {
+                const u = Array.isArray(r.utilities) ? r.utilities : [];
+                return `<td class="small"><strong>${u.length} tiện ích:</strong><br>${u.map(escapeHtml).join(', ')}</td>`;
+            }).join('');
+            const actionRow = roomsToCompare.map(r => `
+                <td>
+                    <button class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" onclick="window.location.href='room_detail.html?id=${encodeURIComponent(String(r._id || ''))}'">Xem phòng ➔</button>
+                </td>
+            `).join('');
+
+            table.innerHTML = `
+                <thead class="table-light">
+                    <tr>
+                        <th class="p-3 text-start" style="width: 170px;">Tiêu chí so sánh</th>
+                        ${headersHtml}
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-bold text-start bg-light"> Giá nguyên phòng</td>
+                        ${priceRow}
+                    </tr>
+                    <tr>
+                        <td class="fw-bold text-start bg-light"> Nếu ở ghép 2 người</td>
+                        ${splitRow}
+                    </tr>
+                    <tr>
+                        <td class="fw-bold text-start bg-light"> Vị trí</td>
+                        ${addrRow}
+                    </tr>
+                    <tr>
+                        <td class="fw-bold text-start bg-light"> Tiện nghi đi kèm</td>
+                        ${utilsRow}
+                    </tr>
+                    <tr>
+                        <td class="fw-bold text-start bg-light"> Hành động</td>
+                        ${actionRow}
+                    </tr>
+                </tbody>
+            `;
+
+            new bootstrap.Modal(document.getElementById('compareRoomsModal')).show();
+        }
+
+        // Hàm Bỏ lưu phòng trọ
+        function removeSavedRoom(roomId) {
+            if (localStorage.getItem('isLoggedIn') !== 'true') return;
+
+            fetch(`http://localhost:3000/api/users/toggle-save/${roomId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+                .then(res => res.json())
+                .then(() => {
+                    const roomCard = document.getElementById(`room-card-${roomId}`);
+                    if (roomCard) roomCard.remove();
+
+                    savedRoomsCache = savedRoomsCache.filter(r => r._id !== roomId);
+
+                    const countEl = document.getElementById('saved-count');
+                    countEl.innerText = savedRoomsCache.length;
+
+                    if (savedRoomsCache.length === 0) {
+                        document.getElementById('empty-state').classList.remove('d-none');
+                        document.getElementById('btn-compare-rooms').classList.add('d-none');
+                    }
+
+                    try {
+                        let savedRooms = JSON.parse(localStorage.getItem('savedRooms')) || [];
+                        if (Array.isArray(savedRooms)) {
+                            savedRooms = savedRooms.filter(id => id !== roomId);
+                            localStorage.setItem('savedRooms', JSON.stringify(savedRooms));
+                        }
+                    } catch (e) { }
+                })
+                .catch(err => console.error("Lỗi bỏ lưu:", err));
+        }
+
+        function renderRequireLogin(targetElement, message = "Bạn cần đăng nhập tài khoản để xem danh sách phòng yêu thích của mình.") {
+            targetElement.innerHTML = `
+                <div class="d-flex justify-content-center align-items-center" style="min-height: 55vh;">
+                    <div class="text-center bg-white p-5 rounded-4 shadow-sm border" style="max-width: 450px; width: 100%;">
+                        <h4 class="fw-bold text-dark mb-3">Yêu cầu đăng nhập</h4>
+                        <p class="text-muted mb-4 px-2">${message}</p>
+                        <button class="btn btn-primary fw-bold rounded-pill w-100 py-2 shadow-sm" onclick="window.location.href='login.html'">
+                            Chuyển đến trang Đăng nhập
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+
+</html>

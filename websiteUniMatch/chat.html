@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Tin nhắn & Trợ lý UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        .chat-page {
+            max-width: 1180px !important;
+        }
+
+        .chat-wrapper {
+            height: min(78vh, 780px);
+            min-height: 560px;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid #dfe7f2;
+            box-shadow: 0 18px 50px rgba(32, 63, 107, 0.1) !important;
+        }
+
+        .chat-sidebar-header {
+            background: linear-gradient(145deg, #ffffff 35%, #f5f9ff 100%);
+        }
+
+        .inbox-title-icon,
+        .chat-action-icon,
+        .chat-attach-icon,
+        .chat-send-icon,
+        .chat-back-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+        }
+
+        .inbox-title-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 13px;
+            color: #0d6efd;
+            background: #eaf2ff;
+        }
+
+        .contact-search-wrap {
+            position: relative;
+        }
+
+        .contact-search-wrap svg {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            pointer-events: none;
+        }
+
+        #contact-search {
+            min-height: 42px;
+            padding-left: 40px;
+            border: 1px solid #e5eaf2;
+            background: #f7f9fc;
+            font-size: 0.88rem;
+        }
+
+        #contact-search:focus {
+            background: #fff;
+            border-color: #9dc2ff;
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+        }
+
+        .chat-count {
+            min-width: 28px;
+            min-height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #0d6efd;
+            background: #eaf2ff;
+            font-size: 0.75rem;
+        }
+
+        #sidebar-contact-list {
+            background: #fff;
+            scrollbar-color: #cbd5e1 transparent;
+            scrollbar-width: thin;
+        }
+
+        /* Danh sách liên hệ bên trái */
+        .contact-item {
+            width: 100%;
+            cursor: pointer;
+            transition: background-color 0.18s ease, border-color 0.18s ease;
+            border-left: 3px solid transparent;
+            border-top: 0;
+            border-right: 0;
+            border-bottom: 1px solid #edf1f6;
+            border-radius: 0;
+            background: #fff;
+            text-align: left;
+            padding-right: 3.25rem !important;
+        }
+        .contact-item:hover {
+            background-color: #f7faff;
+            transform: none;
+            box-shadow: none;
+        }
+        .contact-item.active {
+            background: linear-gradient(90deg, #edf5ff 0%, #f7faff 100%);
+            border-left-color: #0d6efd;
+        }
+        .contact-item:focus-visible {
+            position: relative;
+            z-index: 1;
+            outline: 2px solid #6ea8fe;
+            outline-offset: -2px;
+        }
+
+        .contact-avatar {
+            width: 46px;
+            height: 46px;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+        }
+
+        .contact-avatar-bot {
+            color: #fff;
+            background: linear-gradient(145deg, #397cf6, #1454c4);
+        }
+
+        .contact-avatar-user {
+            background: linear-gradient(145deg, #78a8ff, #3975df);
+        }
+
+        .contact-last-message {
+            color: #718096 !important;
+        }
+
+        .contact-delete-wrap {
+            position: absolute;
+            top: 50%;
+            right: 12px;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+        }
+
+        .btn-delete-contact {
+            opacity: 0.7;
+            transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: #8b97a8;
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        .contact-item-shell:hover .btn-delete-contact,
+        .contact-item-shell:focus-within .btn-delete-contact,
+        .btn-delete-contact:focus-visible {
+            opacity: 1;
+            background: #fff0f0;
+            color: #c0393a;
+        }
+        .btn-delete-contact:hover {
+            background: #fee2e2;
+            color: #b4232a;
+        }
+
+        /* Khu vực hiển thị tin nhắn */
+        #chat-messages-box {
+            background:
+                radial-gradient(ellipse at 92% 8%, rgba(196, 220, 255, 0.23), transparent 34%),
+                linear-gradient(180deg, #f7faff 0%, #f3f6fb 100%);
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            scrollbar-color: #cbd5e1 transparent;
+            scrollbar-width: thin;
+        }
+
+        .msg-bubble {
+            width: fit-content;
+            max-width: min(76%, 34rem);
+            height: fit-content;
+            min-height: 0;
+            flex: 0 0 auto;
+            padding: 12px 15px;
+            border-radius: 18px;
+            font-size: 0.92rem;
+            line-height: 1.55;
+            overflow-wrap: anywhere;
+            white-space: normal;
+            box-shadow: 0 3px 12px rgba(25, 45, 80, 0.06);
+            animation: chat-message-in 0.18s ease-out both;
+        }
+        .msg-text {
+            white-space: pre-line;
+        }
+        #chat-messages-box > .msg-bubble {
+            height: fit-content;
+            min-height: 0;
+            flex: 0 0 auto;
+        }
+        .msg-me {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #2676f5 0%, #1559d1 100%);
+            color: #ffffff;
+            border-bottom-right-radius: 6px;
+        }
+        .msg-other {
+            align-self: flex-start;
+            background: #ffffff;
+            color: #1e293b;
+            border: 1px solid #e6ebf2;
+            border-bottom-left-radius: 6px;
+        }
+
+        .bot-avatar-circle {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #397cf6, #1454c4);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 3px 10px rgba(13, 110, 253, 0.22);
+        }
+
+        .chat-conversation-header {
+            min-height: 78px;
+            background: rgba(255, 255, 255, 0.96) !important;
+        }
+
+        .chat-status-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            margin-right: 5px;
+            border-radius: 50%;
+            background: #a0aec0;
+            vertical-align: 1px;
+        }
+
+        .chat-status-dot.unverified {
+            background: #e5a72c;
+        }
+
+        .chat-action-icon-button {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+        }
+
+        .chat-toolbar {
+            background: #fff;
+        }
+
+        .chat-attach-button {
+            width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #64748b !important;
+            border-radius: 50%;
+        }
+
+        .chat-attach-button:hover {
+            color: #0d6efd !important;
+            background: #eef5ff;
+        }
+
+        .chat-send-button {
+            min-width: 92px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border-radius: 50rem !important;
+        }
+
+        .chat-input-pill {
+            min-height: 52px;
+            padding: 4px 5px 4px 7px;
+            box-shadow: 0 3px 14px rgba(31, 56, 90, 0.05);
+        }
+
+        .chat-input-pill .form-control {
+            min-width: 0;
+            background: transparent;
+        }
+
+        .chat-empty-filter {
+            color: #718096;
+        }
+
+        @keyframes chat-message-in {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Thanh nhập tin nhắn */
+        .chat-input-pill {
+            border: 1.5px solid #cbd5e1;
+            border-radius: 50rem;
+            background: #ffffff;
+            overflow: hidden;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .chat-input-pill:focus-within {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+        }
+
+        @media (max-width: 767.98px) {
+            .chat-page {
+                padding: 0.5rem 0.65rem !important;
+            }
+
+            .chat-wrapper {
+                height: calc(100dvh - 98px);
+                min-height: 500px;
+                max-height: none;
+                border-radius: 18px;
+            }
+
+            .chat-wrapper #chat-contact-column,
+            .chat-wrapper #chat-conversation-column {
+                height: 100% !important;
+                flex: 0 0 100%;
+                max-width: 100%;
+            }
+
+            .chat-wrapper:not(.mobile-show-inbox) #chat-contact-column {
+                display: none !important;
+            }
+
+            .chat-wrapper.mobile-show-inbox #chat-conversation-column {
+                display: none !important;
+            }
+
+            .chat-wrapper.mobile-show-inbox #chat-contact-column {
+                display: flex !important;
+            }
+
+            .chat-conversation-header {
+                min-height: 70px;
+                padding: 0.65rem 0.8rem !important;
+            }
+
+            .chat-header-avatar {
+                width: 40px !important;
+                height: 40px !important;
+            }
+
+            .chat-header-meta {
+                max-width: min(44vw, 190px);
+            }
+
+            .chat-header-badge,
+            #bot-mode-pill {
+                display: none !important;
+            }
+
+            .chat-header-actions {
+                gap: 0.35rem !important;
+            }
+
+            #btn-confirm-match {
+                max-width: 42px;
+                overflow: hidden;
+                padding: 0.45rem 0.7rem !important;
+                font-size: 0;
+            }
+
+            #btn-confirm-match svg {
+                width: 18px;
+                height: 18px;
+                flex: 0 0 auto;
+            }
+
+            .chat-back-button {
+                width: 36px;
+                height: 36px;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                padding: 0 !important;
+            }
+
+            .msg-bubble {
+                max-width: 88%;
+            }
+
+            #chat-messages-box {
+                padding: 1rem !important;
+            }
+
+            .chat-toolbar {
+                padding: 0.7rem !important;
+            }
+
+            .chat-send-button {
+                min-width: 46px;
+                width: 46px;
+                padding: 0 !important;
+            }
+
+            .chat-send-label {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .msg-bubble {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <!-- Navbar chung -->
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4 chat-page">
+        <div class="card shadow-sm bg-white chat-wrapper">
+            <div class="row g-0 h-100">
+
+                <!-- ================= CỘT TRÁI: HỘP THƯ ĐẾN ================= -->
+                <div id="chat-contact-column" class="col-md-4 border-end d-flex flex-column h-100 bg-white">
+                    <div class="chat-sidebar-header p-3 px-4 border-bottom">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="inbox-title-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-4.5a2.5 2.5 0 0 1-1-2z"/><path d="M8 8h8M8 12h5"/></svg>
+                                </span>
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-0">Tin nhắn</h5>
+                                    <small class="text-muted">Trao đổi và kết nối</small>
+                                </div>
+                            </div>
+                            <span id="inbox-count-badge" class="badge chat-count rounded-pill">1</span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 pb-2">
+                        <label class="visually-hidden" for="contact-search">Tìm cuộc trò chuyện</label>
+                        <div class="contact-search-wrap">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                            <input id="contact-search" type="search" class="form-control rounded-pill" placeholder="Tìm cuộc trò chuyện">
+                        </div>
+                    </div>
+
+                    <div id="sidebar-contact-list" class="flex-grow-1 overflow-auto">
+                        <!-- Danh sách cuộc trò chuyện được render động tại đây -->
+                    </div>
+                </div>
+
+                <!-- ================= CỘT PHẢI: KHUNG TRÒ CHUYỆN ================= -->
+                <div id="chat-conversation-column" class="col-md-8 d-flex flex-column h-100">
+
+                    <!-- Header khung Chat -->
+                    <div class="chat-conversation-header p-3 px-4 border-bottom d-flex justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-3 overflow-hidden">
+                            <button type="button" class="btn btn-light chat-back-button d-none" onclick="showInboxOnMobile()" aria-label="Quay lại hộp thư" title="Quay lại hộp thư">
+                                <svg class="chat-back-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h11"/></svg>
+                            </button>
+                            <div id="chat-header-avatar" class="bot-avatar-circle chat-header-avatar shadow-sm" aria-hidden="true"></div>
+                            <div class="chat-header-meta overflow-hidden">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h6 id="chat-header-name" class="fw-bold text-dark mb-0 text-truncate">UniMatch Bot</h6>
+                                    <span id="chat-header-badge" class="chat-header-badge badge bg-primary-subtle text-primary rounded-pill" style="font-size: 0.7rem;">Trợ lý UniMatch</span>
+                                </div>
+                                <small id="chat-header-status" class="text-muted fw-medium d-block text-truncate" style="font-size: 0.78rem;">
+                                    Trợ lý tìm phòng và ở ghép
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- Thao tác của cuộc trò chuyện -->
+                        <div class="chat-header-actions d-flex align-items-center gap-2 flex-shrink-0">
+                            <button id="btn-confirm-match" class="btn btn-success btn-sm rounded-pill px-3 py-1.5 fw-bold shadow-sm d-none text-nowrap" onclick="handleMatchConfirmation()" aria-label="Bày tỏ quan tâm đến phòng" title="Gửi đề nghị trao đổi về phòng">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M12 22a10 10 0 1 0-10-10"/></svg>
+                                <span>Bày tỏ quan tâm</span>
+                            </button>
+
+                            <button id="btn-clear-chat" class="btn btn-outline-secondary chat-action-icon-button" onclick="deleteCurrentConversation()" title="Làm mới cuộc trò chuyện" aria-label="Làm mới cuộc trò chuyện">
+                                <svg class="chat-action-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Nội dung tin nhắn -->
+                    <div id="chat-messages-box" class="flex-grow-1 p-3 p-md-4 d-flex flex-column gap-3">
+                        <!-- Các bong bóng chat sẽ hiển thị ở đây -->
+                    </div>
+
+                    <!-- Thanh nhập tin nhắn & Gửi ảnh -->
+                    <div class="chat-toolbar p-3 border-top">
+                        <div class="chat-input-pill d-flex align-items-center ps-2">
+                            <!-- Nút gửi ảnh thực tế -->
+                            <label for="chat-image-input" class="btn btn-link chat-attach-button mb-0" style="cursor: pointer;" title="Gửi hình ảnh phòng / hợp đồng" aria-label="Gửi hình ảnh phòng hoặc hợp đồng">
+                                <svg class="chat-attach-icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7L9.8 17.1a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
+                            </label>
+                            <input type="file" id="chat-image-input" accept="image/*" class="d-none" onchange="handleChatImageUpload(event)">
+
+                            <input type="text" id="chat-input" class="form-control border-0 shadow-none py-2.5 px-2"
+                                placeholder="Nhập câu hỏi (Ví dụ: Tìm trọ trống gần cơ sở Q4)..."
+                                onkeypress="if(event.key === 'Enter') sendMessage()">
+
+                            <button id="btn-send-msg" class="btn btn-primary fw-bold px-3 py-2 chat-send-button" onclick="sendMessage()" aria-label="Gửi tin nhắn">
+                                <span class="chat-send-label">Gửi</span>
+                                <svg class="chat-send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        fetch('footer.html').then(r => r.text()).then(d => document.getElementById('footer-placeholder').innerHTML = d).catch(() => {});
+
+        const BACKEND_URL = 'http://localhost:3000';
+        const BOT_NAME = 'UniMatch Bot';
+        const DEFAULT_BOT_WELCOME = `Xin chào bạn! Mình là Trợ lý UniMatch.\n\nMình có thể hỗ trợ bạn tham khảo:\n•  Tra cứu các tin phòng đang hiển thị trên UniMatch.\n•  Chia sẻ lưu ý an toàn khi tìm phòng. Nền tảng chưa xác minh danh tính hoặc bảo chứng giao dịch.\n•  Gợi ý các hồ sơ đang tìm người ở ghép.\n\nBạn cần mình tìm phòng hay tìm bạn ở ghép hôm nay?`;
+
+        let currentPartner = BOT_NAME;
+        let currentRoomContext = '';
+        let chatHistory = {};
+        let socket = null;
+
+        function getMyName() {
+            return (localStorage.getItem('userName') || 'Người dùng').normalize('NFC').trim();
+        }
+
+        function getAuthHeaders(extraHeaders = {}) {
+            if (localStorage.getItem('isLoggedIn') !== 'true') throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
+            return { ...extraHeaders };
+        }
+
+        async function sendAuthenticatedMessage(payload) {
+            const response = await fetch(`${BACKEND_URL}/api/messages`, {
+                method: 'POST',
+                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Không thể gửi tin nhắn.');
+            }
+            return data.message;
+        }
+
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+
+        function getChatStorageKey() {
+            return `unimatch_chat_${getMyName()}`;
+        }
+
+        function getDeletedMapKey() {
+            return `unimatch_deleted_chats_${getMyName()}`;
+        }
+
+        function getDeletedChatsMap() {
+            try {
+                return JSON.parse(localStorage.getItem(getDeletedMapKey()) || '{}');
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveDeletedChatsMap(mapObj) {
+            localStorage.setItem(getDeletedMapKey(), JSON.stringify(mapObj));
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            loadLocalChatHistory();
+            initSocketConnection();
+
+            // Kiểm tra tham số URL (?name=...&room=...)
+            const params = new URLSearchParams(window.location.search);
+            const targetName = params.get('name') ? params.get('name').normalize('NFC').trim() : '';
+            const targetRoom = params.get('room') ? params.get('room').normalize('NFC').trim() : '';
+            document.getElementById('contact-search').addEventListener('input', renderContactSidebar);
+
+            if (targetName && targetName !== getMyName()) {
+                currentPartner = targetName;
+                currentRoomContext = targetRoom;
+
+                // Nếu vừa bấm liên hệ lại một người đã xóa trước đó -> mở khóa cho phép nhận lại tin nhắn
+                const delMap = getDeletedChatsMap();
+                if (delMap[targetName] && !chatHistory[targetName]) {
+                    chatHistory[targetName] = [];
+                }
+
+                if (!chatHistory[targetName] || chatHistory[targetName].length === 0) {
+                    chatHistory[targetName] = [{
+                        sender: 'system',
+                        text: targetRoom
+                            ? `Bắt đầu trao đổi với ${targetName} về "${targetRoom}". Xác nhận qua chat chỉ ghi nhận ý định, không tạo hợp đồng hoặc giữ phòng.`
+                            : ` Bắt đầu trò chuyện trực tiếp với ${targetName}.`,
+                        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    }];
+                    saveLocalChatHistory();
+                }
+            }
+
+            renderContactSidebar();
+            switchChat(currentPartner);
+
+            // Đồng bộ tin nhắn Offline từ MongoDB
+            await syncOfflineMessagesFromDB();
+        });
+
+        function loadLocalChatHistory() {
+            try {
+                const raw = localStorage.getItem(getChatStorageKey());
+                chatHistory = raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                chatHistory = {};
+            }
+
+            if (!chatHistory[BOT_NAME] || chatHistory[BOT_NAME].length === 0) {
+                chatHistory[BOT_NAME] = [{
+                    sender: 'other',
+                    text: DEFAULT_BOT_WELCOME,
+                    time: 'Vừa xong'
+                }];
+                saveLocalChatHistory();
+            }
+        }
+
+        function saveLocalChatHistory() {
+            localStorage.setItem(getChatStorageKey(), JSON.stringify(chatHistory));
+        }
+
+        // =======================================================
+        // XÓA CUỘC TRÒ CHUYỆN CŨ (HOẶC LÀM MỚI CHAT AI)
+        // =======================================================
+        function deleteConversationByName(partnerName, event) {
+            if (event) event.stopPropagation();
+
+            if (partnerName === BOT_NAME) {
+                if (!confirm(" Bạn có muốn xóa lịch sử hỏi đáp cũ và làm mới cuộc trò chuyện với Trợ lý AI không?")) return;
+                window.botConversationVersion = (window.botConversationVersion || 0) + 1;
+                chatHistory[BOT_NAME] = [{
+                    sender: 'other',
+                    text: DEFAULT_BOT_WELCOME,
+                    time: 'Vừa xong'
+                }];
+                saveLocalChatHistory();
+                renderContactSidebar();
+                if (currentPartner === BOT_NAME) switchChat(BOT_NAME);
+                return;
+            }
+
+            if (!confirm(` Bạn có chắc chắn muốn xóa toàn bộ cuộc trò chuyện với "${partnerName}" khỏi hộp thư đến không?`)) return;
+
+            // 1. Xóa khỏi bộ nhớ cuộc trò chuyện
+            delete chatHistory[partnerName];
+            saveLocalChatHistory();
+
+            // 2. Lưu mốc thời gian xóa để khi F5 không bị tự động nạp lại tin nhắn cũ từ MongoDB
+            const delMap = getDeletedChatsMap();
+            delMap[partnerName] = Date.now();
+            saveDeletedChatsMap(delMap);
+
+            // 3. Nếu đang đứng ở người vừa xóa thì chuyển về UniMatch Bot (hoặc người kế tiếp)
+            const remainingPartners = Object.keys(chatHistory).filter(k => k !== BOT_NAME);
+            if (currentPartner === partnerName) {
+                currentPartner = remainingPartners.length > 0 ? remainingPartners[0] : BOT_NAME;
+                // Xóa tham số ?name=... trên thanh URL để khi F5 không tự tạo lại cuộc trò chuyện vừa xóa
+                window.history.replaceState({}, document.title, 'chat.html');
+            }
+
+            renderContactSidebar();
+            switchChat(currentPartner);
+        }
+
+        function deleteCurrentConversation() {
+            deleteConversationByName(currentPartner);
+        }
+
+        // =======================================================
+        // HIỂN THỊ DANH SÁCH HỘP THƯ BÊN TRÁI (CÓ NÚT THÙNG RÁC )
+        // =======================================================
+        function renderContactSidebar() {
+            const listEl = document.getElementById('sidebar-contact-list');
+            const badgeEl = document.getElementById('inbox-count-badge');
+            const searchTerm = document.getElementById('contact-search').value.trim().toLocaleLowerCase();
+
+            const userKeys = Object.keys(chatHistory).filter(k => k !== BOT_NAME);
+            const allKeys = [...userKeys, BOT_NAME];
+
+            badgeEl.innerText = allKeys.length;
+
+            const visibleKeys = allKeys.filter(partner => partner.toLocaleLowerCase().includes(searchTerm));
+            if (visibleKeys.length === 0) {
+                listEl.innerHTML = '<div class="chat-empty-filter text-center px-4 py-5"><div class="mb-2"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div><div class="fw-semibold text-dark">Không tìm thấy hội thoại</div><small>Thử tìm với tên khác.</small></div>';
+                return;
+            }
+
+            listEl.innerHTML = visibleKeys.map(partner => {
+                const msgs = chatHistory[partner] || [];
+                const lastMsgObj = msgs[msgs.length - 1] || { text: 'Chưa có tin nhắn', time: '' };
+                const isBot = (partner === BOT_NAME);
+                const isActive = (partner === currentPartner);
+
+                let previewText = lastMsgObj.image ? 'Đã gửi hình ảnh' : (lastMsgObj.text || '');
+                previewText = previewText.replace(/\n/g, ' ').slice(0, 36);
+
+                const avatarHtml = isBot
+                    ? `<span class="bot-avatar-circle contact-avatar contact-avatar-bot" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2"/><rect x="4" y="6" width="16" height="13" rx="4"/><path d="M8 11h.01M16 11h.01M9 15h6"/><path d="M2 11v3M22 11v3"/></svg></span>`
+                    : `<span class="rounded-circle contact-avatar contact-avatar-user text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0">
+                            ${escapeHTML(partner.substring(0, 2).toUpperCase())}
+                       </span>`;
+
+                return `
+                    <div class="contact-item-shell position-relative">
+                        <button type="button" class="contact-item p-3 d-flex align-items-center gap-3 ${isActive ? 'active' : ''}"
+                                data-chat-partner="${escapeHTML(partner)}" aria-current="${isActive ? 'true' : 'false'}">
+                            ${avatarHtml}
+                            <span class="flex-grow-1 overflow-hidden">
+                                <span class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="fw-bold text-dark small text-truncate">
+                                        ${escapeHTML(partner)}
+                                        ${isBot ? '<span class="badge bg-primary-subtle text-primary ms-1" style="font-size: 0.62rem;">Trợ lý</span>' : ''}
+                                    </span>
+                                    <small class="text-muted ms-1 flex-shrink-0" style="font-size: 0.7rem;">
+                                        ${isBot ? 'Hệ thống' : escapeHTML(lastMsgObj.time || '')}
+                                    </small>
+                                </span>
+                                <span class="contact-last-message d-block small text-truncate" style="font-size: 0.8rem;">${escapeHTML(previewText)}</span>
+                            </span>
+                        </button>
+                        <span class="contact-delete-wrap">
+                            <button type="button" class="btn-delete-contact"
+                                    data-delete-partner="${escapeHTML(partner)}"
+                                    aria-label="${isBot ? 'Làm mới đoạn chat trợ lý' : 'Xóa cuộc trò chuyện này'}"
+                                    title="${isBot ? 'Làm mới đoạn chat trợ lý' : 'Xóa cuộc trò chuyện này'}">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+                            </button>
+                        </span>
+                    </div>
+                `;
+            }).join('');
+            listEl.querySelectorAll('[data-chat-partner]').forEach((item) => {
+                item.addEventListener('click', () => {
+                    switchChat(item.dataset.chatPartner);
+                });
+            });
+            listEl.querySelectorAll('[data-delete-partner]').forEach((button) => {
+                button.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    deleteConversationByName(button.dataset.deletePartner);
+                });
+            });
+        }
+
+        // =======================================================
+        // CHUYỂN ĐỔI CUỘC TRÒ CHUYỆN
+        // =======================================================
+        function switchChat(partnerName) {
+            currentPartner = partnerName;
+            document.getElementById('btn-send-msg').disabled = partnerName === BOT_NAME && !!window.botReplyPending;
+            document.querySelector('.chat-wrapper').classList.remove('mobile-show-inbox');
+            renderContactSidebar();
+
+            const isBot = (partnerName === BOT_NAME);
+            const headerAvatar = document.getElementById('chat-header-avatar');
+            const headerName = document.getElementById('chat-header-name');
+            const headerBadge = document.getElementById('chat-header-badge');
+            const headerStatus = document.getElementById('chat-header-status');
+            const btnConfirm = document.getElementById('btn-confirm-match');
+            const btnClear = document.getElementById('btn-clear-chat');
+            const inputEl = document.getElementById('chat-input');
+
+            headerName.innerText = partnerName;
+
+            if (isBot) {
+                headerAvatar.className = 'bot-avatar-circle shadow-sm';
+                headerAvatar.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2"/><rect x="4" y="6" width="16" height="13" rx="4"/><path d="M8 11h.01M16 11h.01M9 15h6"/><path d="M2 11v3M22 11v3"/></svg>';
+                headerBadge.className = 'badge bg-primary-subtle text-primary rounded-pill';
+                headerBadge.innerText = 'Trợ lý UniMatch';
+                headerStatus.className = 'text-muted fw-medium d-block text-truncate';
+                headerStatus.textContent = 'Hỗ trợ tìm phòng và ở ghép';
+                btnConfirm.classList.add('d-none');
+                btnClear.innerHTML = '<svg class="chat-action-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>';
+                btnClear.setAttribute('aria-label', 'Làm mới cuộc trò chuyện');
+                btnClear.title = 'Làm mới cuộc trò chuyện';
+                inputEl.placeholder = 'Nhập câu hỏi (Ví dụ: Tìm trọ trống gần cơ sở Q4)...';
+            } else {
+                headerAvatar.className = 'rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold shadow-sm flex-shrink-0';
+                headerAvatar.style.width = '44px';
+                headerAvatar.style.height = '44px';
+                headerAvatar.innerText = partnerName.substring(0, 2).toUpperCase();
+                headerBadge.className = 'badge bg-warning-subtle text-warning-emphasis rounded-pill';
+                headerBadge.innerText = 'Chưa xác minh';
+                headerStatus.className = 'text-muted fw-medium d-block text-truncate';
+                headerStatus.innerHTML = currentRoomContext
+                    ? `<span class="chat-status-dot unverified"></span>Đang trao đổi: ${escapeHTML(currentRoomContext)}`
+                    : '<span class="chat-status-dot unverified"></span>Danh tính đối phương chưa được xác minh';
+                btnConfirm.classList.remove('d-none');
+                btnClear.innerHTML = '<svg class="chat-action-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>';
+                btnClear.setAttribute('aria-label', 'Xóa cuộc trò chuyện');
+                btnClear.title = 'Xóa cuộc trò chuyện';
+                inputEl.placeholder = `Nhắn tin cho ${partnerName}...`;
+
+                updateMatchButtonState();
+            }
+
+            renderMessages();
+        }
+
+        function showInboxOnMobile() {
+            document.querySelector('.chat-wrapper').classList.add('mobile-show-inbox');
+        }
+
+        function renderMessages() {
+            const box = document.getElementById('chat-messages-box');
+            const msgs = chatHistory[currentPartner] || [];
+
+            const getDisplayText = (messageText) => {
+                const text = messageText || '';
+                const roomMatch = text.match(/"([^"]+)"/);
+                const roomName = roomMatch ? `"${roomMatch[1]}"` : 'phòng này';
+
+                if (text.includes('[XÁC NHẬN QUAN TÂM UNIMATCH') || text.includes('[XÁC NHẬN DEMO UNIMATCH') || text.includes('[HỢP ĐỒNG SỐ UNIMATCH')) {
+                    return `Hai thành viên đã bày tỏ quan tâm đến ${roomName} qua chat. Đây không phải hợp đồng hoặc xác nhận giữ phòng.`;
+                }
+                if (text.includes('[ĐỀ NGHỊ XÁC NHẬN Ở GHÉP]')) {
+                    return `Đã gửi đề nghị trao đổi về ${roomName}. Đây không phải hợp đồng hoặc xác nhận giữ phòng.`;
+                }
+                return text
+                    .replace(/Xác nhận ở ghép/g, 'Trao đổi ở ghép')
+                    .replace(/Xác nhận demo/g, 'Bày tỏ quan tâm');
+            };
+
+            box.innerHTML = msgs.map(m => {
+                if (m.sender === 'system') {
+                    const systemText = getDisplayText(m.text);
+                    return `
+                        <div class="text-center my-1">
+                            <span class="badge bg-white text-secondary border px-3 py-2 rounded-pill fw-normal shadow-sm" style="white-space: normal; line-height: 1.5;">
+                                <span class="text-primary me-1" aria-hidden="true">•</span>
+                                ${escapeHTML(systemText)}
+                            </span>
+                        </div>
+                    `;
+                }
+
+                const isMe = (m.sender === 'me');
+                const safeImage = typeof m.image === 'string' && /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\//.test(m.image)
+                    ? escapeHTML(m.image)
+                    : '';
+                const imgHtml = safeImage
+                    ? `<img src="${safeImage}" alt="Ảnh được gửi trong cuộc trò chuyện" class="img-fluid rounded-3 mb-2 d-block border" style="max-height: 220px;">`
+                    : '';
+
+                const roomCards = Array.isArray(m.rooms) ? m.rooms.map((room, index) => {
+                    if (!room || !/^[a-f\d]{24}$/i.test(String(room._id || ''))) return '';
+                    const imageUrl = typeof room.image === 'string' && /^https:\/\//i.test(room.image) ? room.image : '';
+                    return `<div class="card mt-2 overflow-hidden text-dark border">
+                        ${imageUrl ? `<img src="${escapeHTML(imageUrl)}" alt="" style="width:100%;height:120px;object-fit:cover" loading="lazy">` : ''}
+                        <div class="card-body p-2"><div class="fw-bold">${index + 1}. ${escapeHTML(room.title || 'Phòng trọ')}</div>
+                        <div>${escapeHTML(room.price || 'Chưa rõ giá')} / tháng</div>
+                        <small>${escapeHTML(room.address || 'Chưa rõ địa chỉ')}</small><br>
+                        <small class="text-muted">Giá và thông tin do người đăng cung cấp, chưa xác minh.</small><br>
+                        <a class="btn btn-sm btn-outline-primary mt-2" href="room_detail.html?id=${encodeURIComponent(room._id)}">Xem chi tiết</a>
+                        </div></div>`;
+                }).join('') : '';
+                const actionRoomIds = roomCards ? escapeHTML(JSON.stringify(m.rooms.map(room => room._id))) : '';
+                const actions = roomCards ? `<div class="d-flex flex-wrap gap-1 mt-2" data-room-ids="${actionRoomIds}">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ai-prompt="So sánh các phòng vừa gợi ý cho mình, nêu rõ thông tin còn thiếu.">So sánh</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ai-prompt="Giúp mình tính chi phí các phòng vừa gợi ý, khoản nào chưa rõ thì nói rõ.">Xem chi phí</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-ai-prompt="Soạn giúp mình tin nhắn hỏi chủ phòng thứ nhất về tình trạng phòng và các khoản phí.">Soạn tin hỏi chủ</button>
+                    </div>` : '';
+                const preferenceSummary = m.preferences && (m.preferences.location || m.preferences.maxPrice || m.preferences.needs)
+                    ? `<div class="small text-muted mt-2">Nhu cầu đang nhớ: ${escapeHTML([m.preferences.location, m.preferences.maxPrice ? `tối đa ${Number(m.preferences.maxPrice).toLocaleString('vi-VN')}đ/tháng` : '', m.preferences.needs].filter(Boolean).join(' · '))}</div>` : '';
+                return `
+                    <div class="msg-bubble shadow-sm ${isMe ? 'msg-me' : 'msg-other'}">
+                        ${imgHtml}
+                        <div class="msg-text">${escapeHTML(getDisplayText(m.text))}</div>
+                        ${preferenceSummary}${roomCards}${actions}
+                        <div class="${isMe ? 'text-white-50' : 'text-muted'} mt-2" style="font-size: 0.68rem;">
+                            ${escapeHTML(m.time || 'Vừa xong')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            box.querySelectorAll('[data-ai-prompt]').forEach(button => button.addEventListener('click', () => {
+                document.getElementById('chat-input').value = button.dataset.aiPrompt;
+                sendMessage(JSON.parse(button.parentElement.dataset.roomIds));
+            }));
+
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // =======================================================
+        // GỬI TIN NHẮN VĂN BẢN & GỌI AI RAG
+        // =======================================================
+        async function sendMessage(referencedRoomIds = null) {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text || (currentPartner === BOT_NAME && window.botReplyPending)) return;
+
+            const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            input.value = '';
+
+            if (!chatHistory[currentPartner]) chatHistory[currentPartner] = [];
+            chatHistory[currentPartner].push({ sender: 'me', text: text, time: nowTime });
+            saveLocalChatHistory();
+            renderMessages();
+            renderContactSidebar();
+
+            // Nếu đang chat với UniMatch Bot -> Gọi API Gemini RAG
+            if (currentPartner === BOT_NAME) {
+                window.botReplyPending = true;
+                const conversationVersion = window.botConversationVersion || 0;
+                const sendButton = document.getElementById('btn-send-msg');
+                sendButton.disabled = true;
+                const previousMessages = chatHistory[BOT_NAME].slice(0, -1);
+                const previousState = [...previousMessages].reverse().find(m => m.preferences);
+                const previousRooms = [...previousMessages].reverse().find(m => Array.isArray(m.rooms));
+                const history = [];
+                for (let i = 0; i < previousMessages.length - 1; i++) {
+                    const userMessage = previousMessages[i];
+                    const botMessage = previousMessages[i + 1];
+                    if (userMessage.sender === 'me' && botMessage.sender === 'other' &&
+                        !botMessage.isError && typeof userMessage.text === 'string' &&
+                        typeof botMessage.text === 'string' && userMessage.text.length <= 2000 &&
+                        botMessage.text.length <= 2000) {
+                        history.push({ role: 'user', text: userMessage.text }, { role: 'model', text: botMessage.text });
+                        i++;
+                    }
+                }
+                const box = document.getElementById('chat-messages-box');
+                const typingId = 'bot-typing-' + Date.now();
+                box.insertAdjacentHTML('beforeend', `
+                    <div id="${typingId}" class="msg-bubble msg-other shadow-sm text-muted fst-italic">
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Trợ lý đang tìm thông tin...
+                    </div>
+                `);
+                box.scrollTop = box.scrollHeight;
+
+                try {
+                    const res = await fetch(`${BACKEND_URL}/api/ai-chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: text, history: history.slice(-12), preferences: previousState?.preferences, roomIds: referencedRoomIds || previousRooms?.rooms.map(room => room._id) || [] })
+                    });
+                    const data = await res.json();
+                    const typingEl = document.getElementById(typingId);
+                    if (typingEl) typingEl.remove();
+                    if ((window.botConversationVersion || 0) !== conversationVersion) return;
+
+                    const replyText = data.reply || "Hiện hệ thống AI đang bận, bạn thử lại sau giây lát nhé!";
+                    chatHistory[BOT_NAME].push({
+                        sender: 'other',
+                        text: replyText,
+                        isError: !res.ok || !data.success,
+                        preferences: data.success ? data.preferences : undefined,
+                        rooms: data.success && data.searched ? data.rooms : undefined,
+                        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    });
+                    saveLocalChatHistory();
+                    renderMessages();
+                    renderContactSidebar();
+                } catch (err) {
+                    const typingEl = document.getElementById(typingId);
+                    if (typingEl) typingEl.remove();
+                    if ((window.botConversationVersion || 0) !== conversationVersion) return;
+                    chatHistory[BOT_NAME].push({
+                        sender: 'other',
+                        text: "Không thể kết nối tới máy chủ trợ lý. Vui lòng kiểm tra kết nối mạng.",
+                        isError: true,
+                        time: nowTime
+                    });
+                    saveLocalChatHistory();
+                    renderMessages();
+                } finally {
+                    window.botReplyPending = false;
+                    sendButton.disabled = false;
+                }
+                return;
+            }
+
+            // Người thật nhận tin qua Socket.IO; máy chủ lưu và phát tin sau khi xác thực.
+            const payload = {
+                receiver: currentPartner,
+                text: text,
+                roomTitle: currentRoomContext,
+                time: nowTime
+            };
+
+            try {
+                await sendAuthenticatedMessage(payload);
+            } catch (error) {
+                const conversation = chatHistory[currentPartner] || [];
+                const sentIndex = conversation.findLastIndex((message) =>
+                    message.sender === 'me' && message.text === text && message.time === nowTime
+                );
+                if (sentIndex !== -1) conversation.splice(sentIndex, 1);
+                input.value = text;
+                saveLocalChatHistory();
+                renderMessages();
+                renderContactSidebar();
+                alert(error.message);
+            }
+        }
+
+        // =======================================================
+        // GỬI HÌNH ẢNH TRONG CHAT
+        // =======================================================
+        async function handleChatImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                alert('Chỉ gửi ảnh JPEG, PNG hoặc WebP tối đa 5 MB.');
+                event.target.value = '';
+                return;
+            }
+            if (currentPartner === BOT_NAME) {
+                alert('Không thể gửi ảnh cho trợ lý ảo.');
+                event.target.value = '';
+                return;
+            }
+
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+                const uploadResponse = await fetch(`${BACKEND_URL}/api/chat/upload`, {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: formData
+                });
+                const uploadData = await uploadResponse.json();
+                if (!uploadResponse.ok || !uploadData.success || !uploadData.imageUrl) {
+                    throw new Error(uploadData.message || 'Không thể tải ảnh lên.');
+                }
+
+                const message = await sendAuthenticatedMessage({
+                    receiver: currentPartner,
+                    text: 'Đã gửi một hình ảnh.',
+                    image: uploadData.imageUrl,
+                    roomTitle: currentRoomContext
+                });
+                if (!chatHistory[currentPartner]) chatHistory[currentPartner] = [];
+                chatHistory[currentPartner].push({
+                    sender: 'me',
+                    text: message.text,
+                    image: message.image,
+                    time: message.time
+                });
+                saveLocalChatHistory();
+                renderMessages();
+                renderContactSidebar();
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        // =======================================================
+        // Ghi nhận việc hai thành viên cùng bày tỏ quan tâm qua chat.
+        // =======================================================
+        function extractRoomTitleFromConversation(msgs) {
+            if (currentRoomContext) return currentRoomContext;
+            for (let i = msgs.length - 1; i >= 0; i--) {
+                const txt = msgs[i].text || '';
+                const m = txt.match(/"([^"]+)"/);
+                if (m && m[1]) return m[1];
+            }
+            return 'Phòng trọ UniMatch';
+        }
+
+        function updateMatchButtonState() {
+            const btn = document.getElementById('btn-confirm-match');
+            if (!btn || currentPartner === BOT_NAME) return;
+            const confirmIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M12 22a10 10 0 1 0-10-10"/></svg>';
+            const setButtonLabel = (label) => {
+                btn.innerHTML = `${confirmIcon}<span>${label}</span>`;
+                btn.setAttribute('aria-label', label);
+                btn.title = label;
+            };
+
+            const msgs = chatHistory[currentPartner] || [];
+            const isCompleted = msgs.some(m => m.text && (
+                m.text.includes('[XÁC NHẬN QUAN TÂM UNIMATCH') || m.text.includes('[XÁC NHẬN DEMO UNIMATCH') || m.text.includes('[HỢP ĐỒNG SỐ UNIMATCH')
+            ));
+            const iSentRequest = msgs.some(m => m.sender === 'me' && m.text && m.text.includes('[ĐỀ NGHỊ XÁC NHẬN Ở GHÉP]'));
+            const partnerSentRequest = msgs.some(m => m.sender === 'other' && m.text && m.text.includes('[ĐỀ NGHỊ XÁC NHẬN Ở GHÉP]'));
+
+            if (isCompleted) {
+                btn.className = 'btn btn-secondary btn-sm rounded-pill px-3 py-1.5 fw-bold text-nowrap';
+                setButtonLabel('Đã bày tỏ quan tâm');
+                btn.disabled = true;
+            } else if (partnerSentRequest) {
+                btn.className = 'btn btn-warning text-dark btn-sm rounded-pill px-3 py-1.5 fw-bold shadow-sm text-nowrap';
+                setButtonLabel('Cùng quan tâm (2/2)');
+                btn.disabled = false;
+            } else if (iSentRequest) {
+                btn.className = 'btn btn-outline-success btn-sm rounded-pill px-3 py-1.5 fw-bold text-nowrap';
+                setButtonLabel('Đang chờ xác nhận');
+                btn.disabled = true;
+            } else {
+                btn.className = 'btn btn-success btn-sm rounded-pill px-3 py-1.5 fw-bold shadow-sm text-nowrap';
+                setButtonLabel('Bày tỏ quan tâm');
+                btn.disabled = false;
+            }
+        }
+
+        async function handleMatchConfirmation() {
+            if (currentPartner === BOT_NAME) return;
+
+            const msgs = chatHistory[currentPartner] || [];
+            const roomName = extractRoomTitleFromConversation(msgs);
+            const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const partnerSentRequest = msgs.some(m => m.sender === 'other' && m.text && m.text.includes('[ĐỀ NGHỊ XÁC NHẬN Ở GHÉP]'));
+
+            const msgText = partnerSentRequest
+                ? `[XÁC NHẬN QUAN TÂM UNIMATCH]\nHai thành viên đã bày tỏ quan tâm đến "${roomName}" qua chat. Đây không phải hợp đồng, giao dịch đã kiểm chứng hoặc xác nhận giữ phòng.`
+                : `[ĐỀ NGHỊ XÁC NHẬN Ở GHÉP] (Bước 1/2)\nMình muốn trao đổi thêm về "${roomName}". Đề nghị này không phải hợp đồng hoặc xác nhận giữ phòng.`;
+
+            try {
+                const message = await sendAuthenticatedMessage({
+                    receiver: currentPartner,
+                    text: msgText,
+                    roomTitle: roomName,
+                    time: nowTime
+                });
+                chatHistory[currentPartner].push({ sender: 'me', text: message.text, time: message.time });
+                saveLocalChatHistory();
+                renderMessages();
+                renderContactSidebar();
+                updateMatchButtonState();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        // =======================================================
+        // ĐỒNG BỘ REAL-TIME SOCKET.IO & MONGODB (CÓ LỌC TIN ĐÃ XÓA)
+        // =======================================================
+        function initSocketConnection() {
+            socket = io(BACKEND_URL, {
+                withCredentials: true
+            });
+            socket.on('connect_error', (error) => {
+                console.error('Không thể kết nối chat realtime:', error.message);
+            });
+            socket.on('receive_message', (data) => {
+                const myName = getMyName();
+                if (!data || data.receiver !== myName || data.sender === myName) return;
+
+                const sender = data.sender.normalize('NFC').trim();
+                if (!chatHistory[sender]) chatHistory[sender] = [];
+
+                chatHistory[sender].push({
+                    sender: 'other',
+                    text: data.text,
+                    image: data.image || null,
+                    time: data.time || 'Vừa xong'
+                });
+
+                saveLocalChatHistory();
+                renderContactSidebar();
+                if (currentPartner === sender) {
+                    renderMessages();
+                    updateMatchButtonState();
+                }
+            });
+        }
+
+        async function syncOfflineMessagesFromDB() {
+            try {
+                const myName = getMyName();
+                const res = await fetch(`${BACKEND_URL}/api/messages/${encodeURIComponent(myName)}`, {
+                    headers: getAuthHeaders()
+                });
+                if (!res.ok) throw new Error('Không thể đồng bộ tin nhắn từ máy chủ.');
+                const dbMessages = await res.json();
+                if (!Array.isArray(dbMessages)) return;
+
+                const deletedMap = getDeletedChatsMap();
+                let hasChanges = false;
+
+                dbMessages.forEach(m => {
+                    const sender = (m.sender || '').normalize('NFC').trim();
+                    const receiver = (m.receiver || '').normalize('NFC').trim();
+                    const partner = (sender === myName) ? receiver : sender;
+                    if (!partner || partner === BOT_NAME) return;
+
+                    // Nếu người dùng đã bấm Xóa cuộc trò chuyện này trước thời điểm tin nhắn tạo ra -> Bỏ qua, không nạp lại!
+                    const deletedAt = deletedMap[partner] || 0;
+                    const msgTimeMs = m.createdAt ? new Date(m.createdAt).getTime() : 0;
+                    if (deletedAt > 0 && (msgTimeMs === 0 || msgTimeMs <= deletedAt)) {
+                        return;
+                    }
+
+                    if (!chatHistory[partner]) chatHistory[partner] = [];
+                    const isDuplicate = chatHistory[partner].some(existing =>
+                        existing.text === m.text && existing.time === m.time
+                    );
+
+                    if (!isDuplicate) {
+                        chatHistory[partner].push({
+                            sender: (sender === myName) ? 'me' : 'other',
+                            text: m.text,
+                            image: m.image || null,
+                            time: m.time || ''
+                        });
+                        hasChanges = true;
+                    }
+                });
+
+                if (hasChanges) {
+                    saveLocalChatHistory();
+                    renderContactSidebar();
+                    renderMessages();
+                    updateMatchButtonState();
+                }
+            } catch (error) {
+                console.error('Lỗi đồng bộ tin nhắn:', error.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

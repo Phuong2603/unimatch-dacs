@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Khám phá - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Nút quay lại đầu trang dày dặn, cao cấp */
+        #btn-back-to-top {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            width: 50px;
+            height: 50px;
+            z-index: 1050;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            color: #ffffff;
+            border: none !important;
+            outline: none !important;
+            box-shadow: 0 8px 20px rgba(13, 110, 253, 0.4);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        #btn-back-to-top:hover {
+            transform: translateY(-5px) scale(1.06);
+            box-shadow: 0 12px 28px rgba(13, 110, 253, 0.6), 0 5px 12px rgba(0, 0, 0, 0.15);
+            background: linear-gradient(135deg, #1a75ff 0%, #0b5ed7 100%);
+            color: #ffffff;
+        }
+
+        #btn-back-to-top:active {
+            transform: translateY(-1px) scale(0.96);
+        }
+
+        /* Tinh chỉnh thanh phân trang */
+        .pagination .page-link {
+            border: none;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: #495057;
+            margin: 0 2px;
+            border-radius: 50% !important;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: #0d6efd;
+            color: #ffffff;
+            box-shadow: 0 3px 8px rgba(13, 110, 253, 0.3);
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4" style="max-width: 1100px; min-height: 100vh; margin-top: 40px;">
+
+        <!-- THANH TÌM KIẾM & BỘ LỌC -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-8">
+                <div
+                    class="search-bar-container d-flex align-items-center bg-white rounded-pill shadow-sm border p-1 ps-2">
+                    <svg class="ms-2 me-1 flex-shrink-0 text-secondary" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                    <input type="text" id="searchInput"
+                        class="form-control form-control-sm border-0 shadow-none bg-transparent py-1"
+                        placeholder="Nhập khu vực, tên đường..." aria-label="Tìm phòng hoặc người ở ghép" style="outline: none;">
+                    <button
+                        class="btn btn-primary btn-sm rounded-pill px-4 py-1 fw-bold shadow-sm d-flex align-items-center gap-1"
+                        type="button" data-bs-toggle="offcanvas" data-bs-target="#filterOffcanvas">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10m-7 7h4"/></svg>
+                        Lọc
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENU CHUYỂN TAB -->
+        <div class="row justify-content-center mb-4">
+            <div class="col-lg-6">
+                <ul class="nav nav-pills nav-fill bg-white p-1 rounded-pill shadow-sm border">
+                    <li class="nav-item">
+                        <button class="nav-link active w-100 fw-bold rounded-pill" id="btn-rooms"
+                            onclick="switchTab('rooms')" aria-pressed="true">
+                            <svg class="me-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>
+                            Phòng Cho Thuê
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link text-dark w-100 fw-bold rounded-pill" id="btn-mates"
+                            onclick="switchTab('mates')" aria-pressed="false">
+                            <svg class="me-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5v1"/></svg>
+                            Tìm Người Ghép
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- KHU VỰC CHỨA PHÒNG TRỌ -->
+        <div id="tab-rooms" class="content-tab" style="display: block; animation: fadeIn 0.4s;">
+            <div class="row g-4" id="rooms-container">
+                <div class="col-12 text-center text-muted py-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2">Đang tải phòng trọ...</p>
+                </div>
+            </div>
+
+            <!-- THANH PHÂN TRANG -->
+            <nav class="d-flex justify-content-center mt-5 mb-4" aria-label="Phân trang phòng trọ">
+                <ul class="pagination pagination-sm shadow-sm rounded-pill overflow-hidden gap-1 p-1 bg-white border"
+                    id="pagination-controls">
+                </ul>
+            </nav>
+        </div>
+
+        <!-- KHU VỰC CHỨA TÌM NGƯỜI GHÉP -->
+        <div id="tab-mates" class="content-tab" style="display: none; animation: fadeIn 0.4s;">
+            <div class="row g-4" id="mates-container"></div>
+        </div>
+
+    </div>
+
+    <!-- NÚT QUAY LẠI ĐẦU TRANG -->
+    <button id="btn-back-to-top" onclick="scrollToTop()" title="Lên đầu trang">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 15l-6-6-6 6" />
+        </svg>
+    </button>
+
+    <!-- =================== GIAO DIỆN BỘ LỌC (OFFCANVAS) =================== -->
+    <div class="offcanvas offcanvas-end rounded-start-4 border-0 shadow" tabindex="-1" id="filterOffcanvas"
+        style="width: 380px;">
+        <div class="offcanvas-header border-bottom bg-light">
+            <h5 class="offcanvas-title fw-bold text-primary d-flex align-items-center gap-2">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10m-7 7h4"/></svg>
+                Bộ lọc nâng cao
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-4">
+            <form id="filter-form">
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark small"> KHU VỰC / CƠ SỞ NTTU</label>
+                    <select id="filter-district" class="form-select rounded-3 shadow-sm">
+                        <option value="">-- Tất cả khu vực --</option>
+                        <option value="Quận 4">Quận 4 (Gần cơ sở Nguyễn Tất Thành / Tôn Thất Thuyết)</option>
+                        <option value="Quận 7">Quận 7 (Gần cơ sở Nguyễn Hữu Thọ)</option>
+                        <option value="Quận 12">Quận 12 (Gần cơ sở An Phú Đông)</option>
+                        <option value="Quận 8">Quận 8</option>
+                        <option value="Thủ Đức">TP. Thủ Đức (Làng Đại học)</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark small"> KHOẢNG GIÁ (THÁNG)</label>
+                    <select id="filter-price" class="form-select rounded-3 shadow-sm">
+                        <option value="">-- Tất cả mức giá --</option>
+                        <option value="under2">Dưới 2.000.000 đ</option>
+                        <option value="2to3">Từ 2.000.000 - 3.500.000 đ</option>
+                        <option value="3to5">Từ 3.500.000 - 5.000.000 đ</option>
+                        <option value="above5">Trên 5.000.000 đ</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark small mb-3"> TIỆN ÍCH PHÒNG</label>
+                    <div class="d-flex flex-column gap-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="ui-aircon">
+                            <label class="form-check-label" for="ui-aircon"> Có Máy lạnh</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="ui-parking">
+                            <label class="form-check-label" for="ui-parking"> Chỗ để xe trong nhà</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="ui-freetime">
+                            <label class="form-check-label" for="ui-freetime"> Giờ giấc tự do</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="ui-pet">
+                            <label class="form-check-label" for="ui-pet"> Cho phép nuôi Thú cưng</label>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="offcanvas-footer border-top p-3 bg-light d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary w-50 fw-bold rounded-pill" onclick="resetFilter()">
+                Đặt lại</button>
+            <button id="btn-apply-filter" type="button" class="btn btn-primary w-50 fw-bold rounded-pill shadow-sm"
+                onclick="applyFilter()"> Áp dụng</button>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Nạp Footer
+        fetch('footer.html').then(response => response.text()).then(data => document.getElementById('footer-placeholder').innerHTML = data);
+
+        // ==========================================
+        // 1. CẤU HÌNH PHÂN TRANG & KIỂM TRA PHÒNG ĐÃ THUÊ
+        // ==========================================
+        let allActiveRooms = [];
+        let currentPage = 1;
+        let savedRoomIds = [];
+        let savedRoomsReady = Promise.resolve();
+        const ROOMS_PER_PAGE = 30;
+
+        // Kiểm tra phòng có còn trống để hiển thị lên trang Khám phá hay không
+        function isRoomAvailableForDiscovery(room) {
+            if (!room) return false;
+            // 1. Kiểm tra trạng thái từ MongoDB
+            if (room.status === 'hidden' || room.status === 'rented') return false;
+
+            return true;
+        }
+
+        function switchTab(tabName) {
+            const roomTab = document.getElementById('tab-rooms');
+            const mateTab = document.getElementById('tab-mates');
+            const btnRooms = document.getElementById('btn-rooms');
+            const btnMates = document.getElementById('btn-mates');
+            btnRooms.setAttribute('aria-pressed', String(tabName === 'rooms'));
+            btnMates.setAttribute('aria-pressed', String(tabName === 'mates'));
+
+            if (tabName === 'rooms') {
+                roomTab.style.display = 'block'; mateTab.style.display = 'none';
+                btnRooms.classList.add('active'); btnRooms.classList.remove('text-dark');
+                btnMates.classList.remove('active'); btnMates.classList.add('text-dark');
+            } else {
+                mateTab.style.display = 'block'; roomTab.style.display = 'none';
+                btnMates.classList.add('active'); btnMates.classList.remove('text-dark');
+                btnRooms.classList.remove('active'); btnRooms.classList.add('text-dark');
+            }
+        }
+
+        function setFavoriteButtonState(buttonElement, isSaved) {
+            buttonElement.classList.toggle('active', isSaved);
+            buttonElement.setAttribute('aria-pressed', String(isSaved));
+            const label = isSaved
+                ? 'Xóa phòng khỏi danh sách yêu thích'
+                : 'Lưu phòng vào danh sách yêu thích';
+            buttonElement.setAttribute('aria-label', label);
+            buttonElement.title = label;
+        }
+
+        function toggleHeart(buttonElement, roomId) {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+
+            if (!isLoggedIn) {
+                const wantToLogin = window.confirm(" Tính năng này yêu cầu đăng nhập. Bạn có muốn chuyển sang trang Đăng nhập ngay bây giờ không?");
+                if (wantToLogin) window.location.href = "login.html";
+                return;
+            }
+
+            const isLiked = buttonElement.classList.contains('active');
+            setFavoriteButtonState(buttonElement, !isLiked);
+
+            fetch(`http://localhost:3000/api/users/toggle-save/${roomId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error(`Lưu phòng thất bại (${res.status})`);
+                    return res.json();
+                })
+                .then(data => {
+                    if (typeof data.isSaved !== 'boolean') {
+                        throw new Error('Phản hồi trạng thái lưu phòng không hợp lệ.');
+                    }
+                    setFavoriteButtonState(buttonElement, data.isSaved);
+                    if (data.isSaved) {
+                        if (!savedRoomIds.includes(roomId)) savedRoomIds.push(roomId);
+                    } else {
+                        savedRoomIds = savedRoomIds.filter(id => id !== roomId);
+                    }
+                    localStorage.setItem('savedRooms', JSON.stringify(savedRoomIds));
+                })
+                .catch(err => {
+                    setFavoriteButtonState(buttonElement, isLiked);
+                    console.error("Lỗi thả tim:", err);
+                    window.alert('Không thể cập nhật danh sách yêu thích. Vui lòng thử lại.');
+                });
+        }
+
+        function generateRoomHTML(room, savedRooms) {
+            const isSaved = savedRooms.includes(room._id);
+            const activeClass = isSaved ? 'active' : '';
+            const favoriteLabel = isSaved ? 'Xóa phòng khỏi danh sách yêu thích' : 'Lưu phòng vào danh sách yêu thích';
+
+            let utilsArray = Array.isArray(room.utilities) ? room.utilities : (room.utilities ? room.utilities.split(',') : []);
+            const utilitiesHtml = utilsArray.map(util => `<span class="badge bg-light text-dark border">${escapeHtml(util.trim())}</span>`).join(' ');
+            const defaultImage = 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800';
+            const roomImage = typeof room.image === 'string'
+                && /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\//.test(room.image)
+                ? room.image
+                : defaultImage;
+            const roomId = escapeHtml(room._id);
+
+            return `
+    <div class="col-12 col-md-6 col-lg-4" data-room-id="${roomId}">
+        <div class="card listing-card shadow-sm h-100 border-0 rounded-4 overflow-hidden">
+            <div class="position-relative">
+                <img src="${escapeHtml(roomImage)}" class="room-img w-100" style="height: 200px; object-fit: cover;" alt="Phòng trọ">
+                <button type="button" class="position-absolute top-0 end-0 m-2 btn-favorite ${activeClass}" aria-label="${favoriteLabel}" aria-pressed="${isSaved}" title="${favoriteLabel}" onclick="toggleHeart(this, this.closest('[data-room-id]').dataset.roomId)">
+                    <svg class="favorite-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.1-8.8 10.1S3.2 14 3.2 8.8A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.7Z"/></svg>
+                </button>
+            </div>
+            <div class="card-body d-flex flex-column p-3">
+                <h6 class="fw-bold text-dark mb-1 text-truncate card-title">${escapeHtml(room.title)}</h6>
+                <h5 class="fw-bold text-primary mb-2">${escapeHtml(room.price)}</h5>
+                <p class="text-muted small mb-2 text-truncate">${escapeHtml(room.address)}</p>
+                <div class="d-flex gap-1 mb-3 flex-wrap">${utilitiesHtml}</div>
+                <div class="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
+                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2 py-1">Danh tính chưa xác minh</span>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="window.location.href='room_detail.html?id=${roomId}'">Xem chi tiết</button>
+                </div>
+            </div>
+        </div>
+    </div>`;
+        }
+
+        // ==========================================
+        // 2. KẾT NỐI API & PHÂN TRANG PHÒNG TRỌ
+        // ==========================================
+        function fetchRoomsFromBackend(searchKeyword = '') {
+            const apiUrl = searchKeyword ? `http://localhost:3000/api/rooms?search=${encodeURIComponent(searchKeyword)}` : 'http://localhost:3000/api/rooms';
+
+            Promise.all([
+                savedRoomsReady,
+                fetch(apiUrl).then(response => {
+                    if (!response.ok) throw new Error(`Tải danh sách phòng thất bại (${response.status}).`);
+                    return response.json();
+                })
+            ])
+                .then(([, rooms]) => {
+                    // Lọc các phòng hợp lệ
+                    let validRooms = (rooms || []).filter(room => isRoomAvailableForDiscovery(room));
+
+                    allActiveRooms = validRooms;
+                    currentPage = 1;
+                    renderPaginatedRooms();
+                })
+                .catch(error => {
+                    console.error(" Lỗi tải phòng:", error);
+                    document.getElementById('rooms-container').innerHTML = `<div class="col-12 text-center text-danger py-4">Không thể kết nối máy chủ để tải phòng.</div>`;
+                });
+        }
+
+        function renderPaginatedRooms() {
+            const container = document.getElementById('rooms-container');
+            const paginationContainer = document.getElementById('pagination-controls');
+
+            container.innerHTML = '';
+
+            if (allActiveRooms.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center py-5 text-muted">
+                        <div class="fs-1 mb-2"></div>
+                        <h5>Không tìm thấy phòng nào phù hợp!</h5>
+                        <p class="small">Hãy thử tìm với từ khóa khác hoặc điều chỉnh lại bộ lọc.</p>
+                    </div>`;
+                if (paginationContainer) paginationContainer.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(allActiveRooms.length / ROOMS_PER_PAGE);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * ROOMS_PER_PAGE;
+            const endIndex = startIndex + ROOMS_PER_PAGE;
+            const currentSlice = allActiveRooms.slice(startIndex, endIndex);
+
+            currentSlice.forEach(room => {
+                container.innerHTML += generateRoomHTML(room, savedRoomIds);
+            });
+
+            renderPaginationControls(totalPages);
+        }
+
+        function renderPaginationControls(totalPages) {
+            const pagination = document.getElementById('pagination-controls');
+            if (!pagination) return;
+
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            const prevDisabled = currentPage === 1 ? 'disabled' : '';
+            html += `
+                <li class="page-item ${prevDisabled}">
+                    <button class="page-link" onclick="goToPage(${currentPage - 1})" aria-label="Previous">‹</button>
+                </li>`;
+
+            for (let i = 1; i <= totalPages; i++) {
+                const activeClass = i === currentPage ? 'active' : '';
+                html += `
+                    <li class="page-item ${activeClass}">
+                        <button class="page-link" onclick="goToPage(${i})">${i}</button>
+                    </li>`;
+            }
+
+            const nextDisabled = currentPage === totalPages ? 'disabled' : '';
+            html += `
+                <li class="page-item ${nextDisabled}">
+                    <button class="page-link" onclick="goToPage(${currentPage + 1})" aria-label="Next">›</button>
+                </li>`;
+
+            pagination.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderPaginatedRooms();
+            document.getElementById('rooms-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        document.getElementById('searchInput').addEventListener('input', function (e) {
+            const keyword = e.target.value.trim().toLowerCase();
+            const currentTab = document.getElementById('btn-mates').classList.contains('active') ? 'mates' : 'rooms';
+
+            if (currentTab === 'rooms') {
+                fetchRoomsFromBackend(keyword);
+            } else {
+                // Lọc trực tiếp hồ sơ người ghép theo tên, ngành học hoặc thói quen
+                const mateCards = document.querySelectorAll('#mates-container .col-12');
+                mateCards.forEach(card => {
+                    const text = card.innerText.toLowerCase();
+                    card.style.display = text.includes(keyword) ? 'block' : 'none';
+                });
+            }
+        });
+
+        function resetFilter() {
+            document.getElementById('filter-form').reset();
+            fetchRoomsFromBackend();
+        }
+
+        async function applyFilter() {
+            const btn = document.getElementById('btn-apply-filter');
+            btn.innerHTML = ' Đang lọc...';
+            btn.disabled = true;
+
+            const selectedDistrict = document.getElementById('filter-district').value;
+            const selectedPrice = document.getElementById('filter-price').value;
+
+            try {
+                await savedRoomsReady;
+            } catch (error) {
+                console.error('Không thể tải danh sách yêu thích:', error);
+                btn.innerHTML = ' Áp dụng';
+                btn.disabled = false;
+                window.alert('Không thể tải trạng thái yêu thích. Vui lòng tải lại trang và thử lại.');
+                return;
+            }
+
+            fetch('http://localhost:3000/api/rooms')
+                .then(res => res.json())
+                .then(allRooms => {
+                    const filteredRooms = (allRooms || []).filter(room => {
+                        // 1. Bỏ qua bài đã ẩn hoặc đã cho thuê
+                        if (!isRoomAvailableForDiscovery(room)) return false;
+
+                        // 2. Nhận diện linh hoạt Quận (chấp nhận cả viết tắt Q4, Q.4, Q7, Q12...)
+                        if (selectedDistrict) {
+                            const addr = (room.address || '').toLowerCase();
+                            let matchDistrict = false;
+
+                            if (selectedDistrict === 'Quận 4') {
+                                matchDistrict = addr.includes('quận 4') || addr.includes('q4') || addr.includes('q.4') || addr.includes('q 4');
+                            } else if (selectedDistrict === 'Quận 7') {
+                                matchDistrict = addr.includes('quận 7') || addr.includes('q7') || addr.includes('q.7') || addr.includes('q 7');
+                            } else if (selectedDistrict === 'Quận 12') {
+                                matchDistrict = addr.includes('quận 12') || addr.includes('q12') || addr.includes('q.12') || addr.includes('q 12');
+                            } else if (selectedDistrict === 'Quận 8') {
+                                matchDistrict = addr.includes('quận 8') || addr.includes('q8') || addr.includes('q.8') || addr.includes('q 8');
+                            } else if (selectedDistrict === 'Thủ Đức') {
+                                matchDistrict = addr.includes('thủ đức') || addr.includes('thu duc');
+                            } else {
+                                matchDistrict = addr.includes(selectedDistrict.toLowerCase());
+                            }
+
+                            if (!matchDistrict) return false;
+                        }
+
+                        // 3. Lọc khoảng giá
+                        if (selectedPrice) {
+                            const priceNumber = parseInt((room.price || '').replace(/\D/g, '')) || 0;
+                            if (selectedPrice === 'under2' && priceNumber >= 2000000) return false;
+                            if (selectedPrice === '2to3' && (priceNumber < 2000000 || priceNumber > 3500000)) return false;
+                            if (selectedPrice === '3to5' && (priceNumber < 3500000 || priceNumber > 5000000)) return false;
+                            if (selectedPrice === 'above5' && priceNumber <= 5000000) return false;
+                        }
+
+                        // 4. Lọc tiện ích phòng
+                        let utilsArray = Array.isArray(room.utilities) ? room.utilities : (room.utilities ? room.utilities.split(',') : []);
+                        const roomUtils = utilsArray.join(' ').toLowerCase();
+
+                        if (document.getElementById('ui-aircon').checked && !roomUtils.includes('điều hòa') && !roomUtils.includes('máy lạnh')) return false;
+                        if (document.getElementById('ui-parking').checked && !roomUtils.includes('để xe')) return false;
+                        if (document.getElementById('ui-freetime').checked && !roomUtils.includes('tự do')) return false;
+                        if (document.getElementById('ui-pet').checked && !roomUtils.includes('thú cưng') && !roomUtils.includes('pet')) return false;
+
+                        return true;
+                    });
+
+                    allActiveRooms = filteredRooms;
+                    currentPage = 1;
+                    renderPaginatedRooms();
+
+                    setTimeout(() => {
+                        btn.innerHTML = ' Áp dụng';
+                        btn.disabled = false;
+                        const offcanvasEl = document.getElementById('filterOffcanvas');
+                        const bsOffcanvas = bootstrap.Offcanvas.getInstance(offcanvasEl);
+                        if (bsOffcanvas) bsOffcanvas.hide();
+                    }, 300);
+                })
+                .catch(err => {
+                    console.error("Lỗi áp dụng bộ lọc:", err);
+                    btn.innerHTML = ' Áp dụng';
+                    btn.disabled = false;
+                });
+        }
+
+        function fetchMatesFromBackend() {
+            fetch('http://localhost:3000/api/mates')
+                .then(response => response.json())
+                .then(mates => {
+                    const container = document.getElementById('mates-container');
+                    container.innerHTML = '';
+
+                    mates.forEach(mate => {
+                        const traitsHtml = (mate.traits || []).map(trait => `<span class="badge bg-primary-subtle text-primary py-2 px-3 rounded-pill">${escapeHtml(trait)}</span>`).join(' ');
+                        const profileUrl = `cus_profile.html?id=${encodeURIComponent(mate._id)}`;
+                        const chatUrl = `chat.html?name=${encodeURIComponent(mate.name || '')}`;
+                        const avatarColor = /^bg-[a-z]+$/.test(mate.avatarColor || '') ? mate.avatarColor : 'bg-primary';
+                        container.innerHTML += `
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <div class="card listing-card shadow-sm h-100 p-4 border-0 rounded-4">
+                                <a class="d-flex align-items-center gap-3 mb-4 text-decoration-none" href="${escapeHtml(profileUrl)}">
+                                    <div class="rounded-circle ${avatarColor} text-white d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm" style="width: 60px; height: 60px;">
+                                        ${escapeHtml(mate.avatarText || 'U')}
+                                    </div>
+                                    <div class="overflow-hidden">
+                                        <h6 class="fw-bold mb-1 text-dark text-truncate">${escapeHtml(mate.name || 'Người tìm bạn ở ghép')}</h6>
+                                        <p class="text-muted small mb-0 text-truncate">${escapeHtml(mate.major || 'Chưa cập nhật ngành học')}</p>
+                                    </div>
+                                    <span class="ms-auto text-secondary small text-nowrap">Gợi ý lối sống</span>
+                                </a>
+                                <div class="bg-light p-3 rounded-3 small text-secondary mb-4 border">
+                                    ${escapeHtml(mate.bio || 'Chưa cập nhật tiểu sử.')}
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mb-4">${traitsHtml}</div>
+                                <div class="d-flex gap-2 mt-auto">
+                                    <a class="btn btn-outline-primary w-50 py-2 fw-bold rounded-pill" href="${escapeHtml(profileUrl)}">Hồ sơ</a>
+                                    <a class="btn btn-success w-50 py-2 fw-bold rounded-pill shadow-sm" href="${escapeHtml(chatUrl)}">Nhắn tin</a>
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+                })
+                .catch(error => console.error(" Lỗi tải người ghép:", error));
+        }
+
+        window.addEventListener('scroll', function () {
+            const btnBackToTop = document.getElementById('btn-back-to-top');
+            if (!btnBackToTop) return;
+
+            if (window.scrollY > 300) {
+                btnBackToTop.style.display = 'flex';
+            } else {
+                btnBackToTop.style.display = 'none';
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const searchQuery = urlParams.get('search') || '';
+            document.getElementById('searchInput').value = searchQuery;
+            savedRoomsReady = localStorage.getItem('isLoggedIn') === 'true'
+                ? fetch('http://localhost:3000/api/users/saved-rooms')
+                    .then(response => {
+                        if (!response.ok) throw new Error(`Tải danh sách yêu thích thất bại (${response.status}).`);
+                        return response.json();
+                    })
+                    .then(rooms => {
+                        if (!Array.isArray(rooms)) throw new Error('Dữ liệu danh sách yêu thích không hợp lệ.');
+                        savedRoomIds = rooms
+                            .filter(room => room && typeof room._id === 'string')
+                            .map(room => room._id);
+                        localStorage.setItem('savedRooms', JSON.stringify(savedRoomIds));
+                    })
+                : Promise.resolve().then(() => {
+                    savedRoomIds = [];
+                });
+            savedRoomsReady
+                .then(() => fetchRoomsFromBackend(searchQuery))
+                .catch(error => {
+                    console.error('Không thể đồng bộ danh sách yêu thích:', error);
+                    document.getElementById('rooms-container').innerHTML =
+                        '<div class="col-12 text-center text-danger py-4">Không thể tải trạng thái yêu thích của tài khoản. Vui lòng tải lại trang.</div>';
+                });
+            fetchMatesFromBackend();
+            const targetTab = urlParams.get('tab');
+            if (targetTab === 'mates') {
+                switchTab('mates');
+            }
+        });
+    </script>
+</body>
+
+</html>

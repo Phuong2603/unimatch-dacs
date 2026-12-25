@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Trắc nghiệm lối sống - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .page {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .quiz-shell {
+            height: min(82vh, 850px);
+            min-height: 560px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Tùy chỉnh thanh cuộn cho khu vực câu hỏi */
+        .custom-scroll-area {
+            overflow-y: auto;
+            flex-grow: 1;
+            padding-right: 12px;
+        }
+        .custom-scroll-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll-area::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .custom-scroll-area::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scroll-area::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Thẻ lựa chọn câu hỏi */
+        .quiz-choice {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid #e2e8f0;
+            background-color: #f8fafc;
+        }
+        .quiz-choice:hover {
+            background-color: #f1f5f9;
+            border-color: #93c5fd;
+        }
+        input[type="radio"]:checked + .choice-text {
+            color: #0d6efd !important;
+            font-weight: 600;
+        }
+        .quiz-choice:has(input[type="radio"]:checked) {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.1);
+        }
+
+        @media (max-width: 767.98px) {
+            .quiz-shell {
+                height: auto;
+                min-height: 0;
+                overflow: visible !important;
+            }
+
+            .quiz-layout {
+                height: auto !important;
+            }
+
+            .quiz-sidebar,
+            .quiz-main {
+                height: auto !important;
+                min-width: 0;
+            }
+
+            .quiz-sidebar {
+                padding: 1.25rem !important;
+                border-right: 0 !important;
+                border-bottom: 1px solid rgba(13, 110, 253, 0.14);
+            }
+
+            .quiz-sidebar > p {
+                margin-bottom: 1rem !important;
+            }
+
+            .quiz-topic-list {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                column-gap: 1rem;
+                row-gap: 0.5rem !important;
+            }
+
+            .quiz-sidebar .border-top {
+                margin-top: 1rem !important;
+                padding-top: 1rem !important;
+            }
+
+            .quiz-main {
+                padding: 1.15rem !important;
+            }
+
+            .custom-scroll-area {
+                flex-grow: 0;
+                overflow: visible;
+                padding-right: 0;
+            }
+
+            .custom-scroll-area h6 {
+                font-size: 0.98rem;
+                line-height: 1.45;
+            }
+
+            .quiz-choice {
+                min-height: 60px;
+            }
+
+            #btn-submit-quiz {
+                padding: 0.75rem 1rem !important;
+                font-size: 0.95rem;
+            }
+
+            .quiz-result-card {
+                padding: 1rem !important;
+                padding-top: 3.25rem !important;
+            }
+        }
+
+        @media (max-width: 359.98px) {
+            .quiz-topic-list {
+                grid-template-columns: 1fr;
+            }
+
+            .quiz-main,
+            .quiz-sidebar {
+                padding-right: 1rem !important;
+                padding-left: 1rem !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+    <!-- Thanh Navbar dùng chung -->
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4" style="max-width: 1050px; min-height: 85vh; padding-bottom: max(1.5rem, env(safe-area-inset-bottom));">
+
+        <!-- MÀN HÌNH CHÍNH: 10 CÂU HỎI TRẮC NGHIỆM LỐI SỐNG -->
+        <div id="page-quiz" class="page active quiz-shell card shadow-sm border-0 w-100 overflow-hidden rounded-4">
+            <div class="row g-0 h-100 quiz-layout">
+                
+                <!-- CỘT TRÁI (1/3): Tiến trình và tiêu chí đối chiếu -->
+                <div class="col-md-4 col-lg-4 bg-primary-subtle p-4 p-md-5 d-flex flex-column border-end h-100 quiz-sidebar">
+                    <h4 class="text-primary fw-bold mb-2">Trắc nghiệm lối sống</h4>
+                    <p class="text-secondary small mb-4">Câu trả lời được dùng để đối chiếu một số nhãn lối sống trên hồ sơ tự khai. Kết quả chỉ mang tính tham khảo.</p>
+                    
+                    <div class="mt-2 mb-auto">
+                        <h6 class="fw-bold text-dark mb-3 small text-uppercase" style="letter-spacing: 0.5px;">Nội dung tham khảo:</h6>
+                        <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 quiz-topic-list">
+                            <li>Giờ giấc sinh hoạt</li>
+                            <li>Vệ sinh và nấu ăn</li>
+                            <li>Khách, thú cưng và không gian yên tĩnh</li>
+                            <li>Thói quen học tập</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Thanh tiến độ -->
+                    <div class="mt-4 pt-3 border-top border-primary-subtle">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-primary">Tiến độ hoàn thành</span>
+                            <span id="quiz-progress-text" class="small text-muted fw-bold">0/10 Câu</span>
+                        </div>
+                        <div class="progress shadow-sm rounded-pill" style="height: 8px;">
+                            <div id="quiz-progress-bar" class="progress-bar bg-primary progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CỘT PHẢI (2/3): Khu vực 10 câu hỏi tự cuộn -->
+                <div class="col-md-8 col-lg-8 bg-white p-4 p-md-5 d-flex flex-column h-100 quiz-main">
+                    
+                    <div class="custom-scroll-area mb-3" onchange="updateProgress()">
+                        
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">1. Thói quen giờ giấc sinh hoạt thường ngày của bạn?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="time" value="late">
+                                        <span class="small choice-text text-secondary">Thức khuya, hay làm việc/học bài ban đêm</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="time" value="early">
+                                        <span class="small choice-text text-secondary">Dậy sớm, ngủ sớm giữ gìn sức khỏe</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">2. Mức độ ngăn nắp và tiêu chuẩn vệ sinh không gian sống?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="clean" value="strict">
+                                        <span class="small choice-text text-secondary">Cực kỳ kỹ tính, dọn dẹp sạch sẽ mỗi ngày</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="clean" value="flexible">
+                                        <span class="small choice-text text-secondary">Ở mức bình thường, tổng vệ sinh vào cuối tuần</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">3. Quan điểm của bạn về việc dẫn bạn bè về phòng chơi?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="friends" value="social">
+                                        <span class="small choice-text text-secondary">Thoải mái, có thể tụ tập ăn uống vui vẻ</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="friends" value="private">
+                                        <span class="small choice-text text-secondary">Cần sự riêng tư, hạn chế hoặc phải báo trước</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">4. Quan điểm của bạn về việc nuôi thú cưng trong phòng?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="pets" value="yes_pet">
+                                        <span class="small choice-text text-secondary">Thoải mái, tôi là người rất yêu thích chó/mèo</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="pets" value="no_pet">
+                                        <span class="small choice-text text-secondary">Không thích tiếng ồn/lông/mùi của động vật</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">5. Cách thức chia sẻ và sử dụng đồ dùng, nhu yếu phẩm chung?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="shared" value="share_all">
+                                        <span class="small choice-text text-secondary">Gộp tiền mua chung, cùng chia sẻ thoải mái</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="shared" value="separate">
+                                        <span class="small choice-text text-secondary">Tiền ai nấy mua, đồ cá nhân tự quản lý</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">6. Ý thức thanh toán các khoản phí định kỳ (tiền phòng, điện, nước)?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="money" value="ontime">
+                                        <span class="small choice-text text-secondary">Đóng đúng ngày quy định, tuyệt đối không trễ hạn</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="money" value="flex_money">
+                                        <span class="small choice-text text-secondary">Có thể linh động chậm 1-2 ngày nếu có lý do báo trước</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">7. Thói quen ăn uống và nhu cầu nấu nướng tại phòng?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="cook" value="yes_cook">
+                                        <span class="small choice-text text-secondary">Thích tự nấu nướng, sẵn sàng nấu cơm ăn chung</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="cook" value="eat_out">
+                                        <span class="small choice-text text-secondary">Thường xuyên ăn ngoài, không có nhu cầu nấu ăn</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">8. Việc sử dụng máy lạnh và các thiết bị tiêu thụ điện?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="electric" value="comfort">
+                                        <span class="small choice-text text-secondary">Ưu tiên tiện nghi, sẵn sàng chi trả thêm tiền điện</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="electric" value="saving">
+                                        <span class="small choice-text text-secondary">Ưu tiên tiết kiệm chi phí, chỉ bật khi cần thiết</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4 pb-4 border-bottom">
+                            <h6 class="fw-bold text-dark mb-3">9. Mong muốn về không gian học tập và sinh hoạt chung?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="study" value="quiet">
+                                        <span class="small choice-text text-secondary">Cần sự yên tĩnh tuyệt đối để tập trung cao độ</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="study" value="chill">
+                                        <span class="small choice-text text-secondary">Thoải mái, có thể vừa học vừa bật nhạc nền</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <h6 class="fw-bold text-dark mb-3">10. Bạn tự đánh giá mức độ hướng nội / hướng ngoại của mình?</h6>
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="personality" value="introvert">
+                                        <span class="small choice-text text-secondary">Thiên hướng nội, trân trọng không gian riêng tư</span>
+                                    </label>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="w-100 h-100 p-3 rounded-3 quiz-choice d-flex align-items-start gap-2">
+                                        <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="personality" value="extrovert">
+                                        <span class="small choice-text text-secondary">Thiên hướng ngoại, thích trò chuyện và chia sẻ</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Nút xem gợi ý tham khảo -->
+                    <div class="pt-3 border-top mt-auto text-end bg-white">
+                        <button id="btn-submit-quiz" class="btn btn-success btn-lg px-5 fw-bold shadow-sm rounded-pill w-100" onclick="showLifestyleSuggestion()">
+                            <svg class="me-1" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                            Hoàn tất & Xem gợi ý
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT QUẢ: GỢI Ý HỒ SƠ THAM KHẢO -->
+        <div id="page-result" class="page card p-4 p-md-5 shadow-sm text-center mx-auto w-100 border-0 rounded-4" style="max-width: 650px;">
+            <div class="mb-3">
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill fw-bold">
+                    Gợi ý hồ sơ tham khảo
+                </span>
+            </div>
+            <h3 class="mb-2 text-dark fw-bold">Hồ sơ có dấu hiệu lối sống phù hợp</h3>
+            <p class="text-muted small mb-4">Gợi ý dựa trên những nhãn có sẵn trong hồ sơ người dùng; UniMatch chưa xác minh thông tin và không bảo đảm mức độ phù hợp.</p>
+
+            <!-- Thẻ kết quả động (Click vào dẫn tới đúng cus_profile.html?id=...) -->
+            <div id="result-mate-card" class="quiz-result-card border rounded-4 p-4 bg-white mb-4 shadow-sm position-relative overflow-hidden text-start" 
+                 style="cursor: pointer; transition: all 0.2s ease;" 
+                 onmouseover="this.classList.add('shadow-lg'); this.style.transform='translateY(-4px)';" 
+                 onmouseout="this.classList.remove('shadow-lg'); this.style.transform='translateY(0)';"
+                 title="Bấm để xem biểu đồ đối chiếu chi tiết">
+                
+                <!-- Huy hiệu % Tương thích -->
+                <div id="res-match-badge" class="position-absolute top-0 end-0 bg-danger text-white px-3 py-1 fw-bold small shadow-sm" style="border-bottom-left-radius: 12px; z-index: 2;">
+                    Gợi ý tham khảo
+                </div>
+
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div id="res-avatar" class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm flex-shrink-0" style="width: 65px; height: 65px;">
+                        HM
+                    </div>
+                    <div>
+                        <h5 id="res-name" class="fw-bold text-dark mb-1">Đang tải...</h5>
+                        <p id="res-major" class="text-primary small mb-0 fw-medium">Thông tin do người dùng tự khai</p>
+                    </div>
+                </div>
+
+                <!-- Các nhãn thói quen đã trích xuất của bạn -->
+                <div class="mb-3">
+                    <small class="text-muted d-block mb-1 fw-bold"> Hồ sơ lối sống mới của bạn (Đã lưu):</small>
+                    <div id="res-my-traits" class="d-flex flex-wrap gap-1"></div>
+                </div>
+
+                <!-- Lý do tương thích đối soát từ 10 câu hỏi -->
+                <div id="res-reasons-box" class="bg-light p-3 rounded-3 small text-secondary border">
+                    <!-- Được sinh động theo câu trả lời thực tế -->
+                </div>
+                
+                <div class="mt-3 text-primary small fw-bold text-center">
+                    Xem biểu đồ đối chiếu lối sống chi tiết 
+                </div>
+            </div>
+
+            <div class="d-flex flex-column flex-sm-row gap-2">
+                <button class="btn btn-outline-secondary w-100 py-2 fw-bold rounded-pill" onclick="nextPage('page-quiz')">
+                     Làm lại trắc nghiệm
+                </button>
+                <button id="btn-result-chat" class="btn btn-primary w-100 py-2 fw-bold rounded-pill shadow-sm">
+                     Nhắn tin trao đổi ngay
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="footer-placeholder"></div>
+    
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        fetch('footer.html')
+            .then(res => res.text())
+            .then(data => {
+                const placeholder = document.getElementById('footer-placeholder');
+                if (placeholder) placeholder.innerHTML = data;
+            })
+            .catch(() => {});
+
+        function nextPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) targetPage.classList.add('active');
+        }
+
+        function updateProgress() {
+            const totalQuestions = 10;
+            const answeredCount = document.querySelectorAll('.custom-scroll-area input[type="radio"]:checked').length;
+            const progressPercent = Math.round((answeredCount / totalQuestions) * 100);
+            
+            document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+            document.getElementById('quiz-progress-text').innerText = `${answeredCount}/${totalQuestions} Câu`;
+        }
+
+        function getSelectedValue(name) {
+            const el = document.querySelector(`input[name="${name}"]:checked`);
+            return el ? el.value : null;
+        }
+
+        // Lưu câu trả lời và xếp hạng tham khảo từ các nhãn lối sống đã khai báo
+        async function showLifestyleSuggestion() {
+            const answeredCount = document.querySelectorAll('.custom-scroll-area input[type="radio"]:checked').length;
+            
+            if (answeredCount < 10) {
+                alert(`Bạn mới trả lời ${answeredCount}/10 câu hỏi. Vui lòng hoàn tất trắc nghiệm để xem gợi ý tham khảo.`);
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-quiz');
+            const originalButtonText = 'Hoàn tất & Xem gợi ý';
+            btn.innerHTML = `
+                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                Đang tải hồ sơ...
+            `;
+            btn.disabled = true;
+
+            // 1. Trích xuất bộ nhãn thói quen chuẩn từ 10 câu trả lời
+            const extractedTraits = [];
+            const qTime = getSelectedValue('time');
+            const qClean = getSelectedValue('clean');
+            const qFriends = getSelectedValue('friends');
+            const qPets = getSelectedValue('pets');
+            const qCook = getSelectedValue('cook');
+            const qStudy = getSelectedValue('study');
+
+            if (qTime === 'late') extractedTraits.push("Ngủ muộn");
+            else extractedTraits.push("Dậy sớm");
+
+            if (qClean === 'strict') extractedTraits.push("Gọn gàng");
+            if (qCook === 'yes_cook') extractedTraits.push("Nấu ăn");
+            if (qStudy === 'quiet' || qFriends === 'private') extractedTraits.push("Yên tĩnh");
+            if (qPets === 'no_pet') extractedTraits.push("Không pet");
+            extractedTraits.push("Không hút thuốc");
+
+            // Lưu đồng bộ vào bộ nhớ để profile.html và cus_profile.html nhận diện ngay
+            localStorage.setItem('unimatch_my_habits', JSON.stringify(extractedTraits));
+
+            // 2. Lấy hồ sơ công khai để xếp hạng theo các dấu hiệu có thể đối chiếu
+            let bestMate = null;
+            let bestMatches = [];
+
+            try {
+                const res = await fetch('http://localhost:3000/api/mates');
+                if (!res.ok) throw new Error(`Tải hồ sơ thất bại (${res.status})`);
+                const mates = await res.json();
+                const myName = (localStorage.getItem('userName') || '').trim().toLowerCase();
+
+                if (Array.isArray(mates) && mates.length > 0) {
+                    const candidates = mates.filter(m => m.name && m.name.trim().toLowerCase() !== myName);
+                    let highest = -1;
+                    candidates.forEach(m => {
+                        const mTraits = (m.traits || []).map(t => t.toLowerCase());
+                        const matches = [];
+                        if (qTime === 'late' && mTraits.some(t => t.includes('muộn') || t.includes('khuya'))) matches.push('Giờ giấc');
+                        if (qTime === 'early' && mTraits.some(t => t.includes('sớm'))) matches.push('Giờ giấc');
+                        if (qClean === 'strict' && mTraits.some(t => t.includes('gọn') || t.includes('sạch'))) matches.push('Gọn gàng');
+                        if (qCook === 'yes_cook' && mTraits.some(t => t.includes('nấu'))) matches.push('Nấu ăn');
+                        if ((qStudy === 'quiet' || qFriends === 'private') && mTraits.some(t => t.includes('yên tĩnh'))) matches.push('Yên tĩnh');
+                        if (qPets === 'no_pet' && mTraits.some(t => t.includes('không pet'))) matches.push('Không nuôi thú cưng');
+
+                        if (matches.length > highest) {
+                            highest = matches.length;
+                            bestMate = m;
+                            bestMatches = matches;
+                        }
+                    });
+                    if (highest <= 0) bestMate = null;
+                }
+            } catch (err) {
+                console.error("Không thể tải hồ sơ gợi ý:", err);
+                btn.disabled = false;
+                btn.textContent = originalButtonText;
+                alert("Không thể tải danh sách hồ sơ lúc này. Vui lòng thử lại sau.");
+                return;
+            }
+
+            if (!bestMate) {
+                btn.disabled = false;
+                btn.textContent = originalButtonText;
+                alert("Chưa có hồ sơ khác phù hợp để gợi ý. Bạn có thể xem danh sách hồ sơ hoặc thử lại sau.");
+                return;
+            }
+
+            // 3. Đổ dữ liệu động lên màn hình Kết quả
+            document.getElementById('res-match-badge').innerText = 'Gợi ý tham khảo';
+            document.getElementById('res-name').innerText = bestMate.name;
+            document.getElementById('res-major').innerText = `Khoa/Ngành: ${bestMate.major || 'Chưa cung cấp'} · Thông tin tự khai`;
+
+            const avatarEl = document.getElementById('res-avatar');
+            avatarEl.innerText = bestMate.avatarText || bestMate.name.substring(0, 2).toUpperCase();
+            avatarEl.className = `rounded-circle ${bestMate.avatarColor || 'bg-primary'} text-white d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm flex-shrink-0`;
+
+            document.getElementById('res-my-traits').innerHTML = extractedTraits.map(t => 
+                `<span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1">${t}</span>`
+            ).join('');
+
+            const reasonsBox = document.getElementById('res-reasons-box');
+            reasonsBox.textContent = bestMatches.length
+                ? `Nhãn có thể đối chiếu: ${bestMatches.join(', ')}. Các nhãn còn lại chưa đủ dữ liệu để kết luận.`
+                : 'Hồ sơ chưa có nhãn trùng khớp để đối chiếu. Đây là gợi ý trong danh sách, không phải kết luận tương thích.';
+
+            // Gắn link chuẩn xác có ?id=... vào thẻ kết quả
+            const targetProfileUrl = bestMate._id ? `cus_profile.html?id=${bestMate._id}` : `dashboard.html?tab=mates`;
+            document.getElementById('result-mate-card').onclick = () => {
+                window.location.href = targetProfileUrl;
+            };
+
+            document.getElementById('btn-result-chat').onclick = () => {
+                window.location.href = `chat.html?name=${encodeURIComponent(bestMate.name)}&room=${encodeURIComponent('Ghép trọ cùng ' + bestMate.name)}`;
+            };
+
+            btn.disabled = false;
+            btn.textContent = originalButtonText;
+            nextPage('page-result');
+        }
+    </script>
+</body>
+
+</html>

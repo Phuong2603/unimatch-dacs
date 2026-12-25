@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Hồ sơ cá nhân - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .habit-chip {
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            font-size: 0.82rem;
+            padding: 7px 14px;
+            white-space: nowrap;
+        }
+        .habit-chip.active {
+            background-color: #eff6ff !important;
+            color: #0d6efd !important;
+            border: 1px solid #60a5fa !important;
+            font-weight: 600;
+        }
+        .habit-chip.inactive {
+            background-color: #f8fafc !important;
+            color: #64748b !important;
+            border: 1px dashed #cbd5e1 !important;
+        }
+        .contract-item {
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+        }
+        .quick-link-item {
+            text-decoration: none;
+            color: #475569;
+            padding: 8px 12px;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .quick-link-item:hover {
+            background-color: #f1f5f9;
+            color: #0d6efd;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <!-- Navbar dùng chung -->
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4" style="max-width: 1080px; min-height: 90vh;">
+        <!-- Tiêu đề trang -->
+        <div class="mb-4">
+            <h3 class="fw-bold text-dark mb-1">Hồ sơ cá nhân</h3>
+            <p class="text-muted small mb-0">Quản lý thông tin liên hệ, tiêu chí tìm trọ và thói quen sinh hoạt.</p>
+        </div>
+
+        <div class="row g-4 align-items-stretch">
+            <!-- ================= CỘT TRÁI: TÀI KHOẢN & THỐNG KÊ ================= -->
+            <div class="col-lg-4 d-flex flex-column gap-4">
+                
+                <!-- Thẻ 1: Thông tin tài khoản -->
+                <div class="card p-4 shadow-sm border-0 rounded-4 text-center">
+                    <div id="profile-avatar" class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold shadow-sm"
+                        style="width: 86px; height: 86px; font-size: 2rem;">
+                        NG
+                    </div>
+                    <h4 id="profile-name" class="fw-bold text-dark mb-1">Người dùng</h4>
+                    <p id="profile-role-text" class="text-muted small mb-3">Thành viên UniMatch</p>
+                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill px-3 py-2 mb-3">
+                        Tài khoản đang hoạt động
+                    </span>
+
+                    <!-- Thông tin hồ sơ & trạng thái xác minh -->
+                    <div class="text-start small text-secondary d-flex flex-column gap-2 pt-2 border-top">
+                        <div> <strong>Chuyên ngành:</strong> <span id="left-major-display">Chưa cập nhật</span></div>
+                        <div class="text-truncate"><strong>Email:</strong> <span id="profile-email">Chưa cập nhật</span></div>
+                        <div><strong>Email trường:</strong> <span id="email-demo-status" class="text-warning-emphasis fw-bold">Chưa có trạng thái demo</span></div>
+                        <div><strong>CCCD demo:</strong> <span id="profile-identity-status" class="text-warning-emphasis fw-bold">Chưa nhập</span></div>
+                        <div class="border-top pt-3 mt-1">
+                            <strong>Vai trò:</strong>
+                            <span id="profile-roles" class="text-primary fw-semibold">Sinh viên / người thuê</span>
+                            <p class="text-muted mt-2 mb-0">Vai trò được chọn khi tạo tài khoản. Hồ sơ không thể tự cấp thêm quyền chủ trọ.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thẻ 2: Thống kê hoạt động & Lối tắt nhanh (Giúp cân bằng chiều cao 2 cột) -->
+                <div class="card p-4 shadow-sm border-0 rounded-4 flex-grow-1 d-flex flex-column justify-content-between">
+                    <div>
+                        <h6 class="fw-bold text-dark small text-uppercase mb-3" style="letter-spacing: 0.4px;"> Hoạt động của bạn</h6>
+                        <div class="row g-2 text-center mb-3">
+                            <div class="col-4">
+                                <div class="p-2.5 py-3 border rounded-3 bg-light">
+                                    <h5 id="stat-posts-count" class="fw-bold text-primary mb-0">0</h5>
+                                    <small class="text-muted" style="font-size: 0.72rem;">Tin đã đăng</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2.5 py-3 border rounded-3 bg-light">
+                                    <h5 id="stat-saved-count" class="fw-bold text-danger mb-0">0</h5>
+                                    <small class="text-muted" style="font-size: 0.72rem;">Phòng đã lưu</small>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2.5 py-3 border rounded-3 bg-light">
+                                    <h5 id="stat-contracts-count" class="fw-bold text-success mb-0">0</h5>
+                                    <small class="text-muted" style="font-size: 0.72rem;">Trao đổi</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="text-secondary opacity-25 my-3">
+
+                        <h6 class="fw-bold text-dark small text-uppercase mb-2" style="letter-spacing: 0.4px;"> Lối tắt quản lý</h6>
+                        <div class="d-flex flex-column gap-1">
+                            <a href="my_posts.html" class="quick-link-item d-flex justify-content-between align-items-center">
+                                <span> Quản lý bài đăng của tôi</span>
+                                <span>➔</span>
+                            </a>
+                            <a href="rentals.html" class="quick-link-item d-flex justify-content-between align-items-center">
+                                <span> Lịch xem, thuê & hóa đơn</span>
+                                <span>➔</span>
+                            </a>
+                            <a href="saved_list.html" class="quick-link-item d-flex justify-content-between align-items-center">
+                                <span> Danh sách phòng & bạn đã lưu</span>
+                                <span>➔</span>
+                            </a>
+                            <a href="chat.html" class="quick-link-item d-flex justify-content-between align-items-center">
+                                <span> Hộp thư tin nhắn & Trợ lý AI</span>
+                                <span>➔</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-top text-center">
+                        <small class="text-muted d-block" style="font-size: 0.73rem;">
+                             Bảo vệ dữ liệu theo <strong>Nghị định 13/2023/NĐ-CP</strong>
+                        </small>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= CỘT PHẢI: HỒ SƠ CÁ NHÂN, THÓI QUEN & LỊCH SỬ DEMO ================= -->
+            <div class="col-lg-8 d-flex flex-column gap-4">
+
+                <!-- 1. THÔNG TIN LIÊN HỆ & NHU CẦU TÌM TRỌ (ĐƯA LÊN ĐẦU TIÊN VÀ GỘP GỌN GÀNG) -->
+                <div class="card p-4 shadow-sm border-0 rounded-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0"> Thông tin cá nhân & Nhu cầu tìm trọ</h5>
+                            <small class="text-muted">Thông tin được lưu theo tài khoản để hỗ trợ kết nối. Không nhập dữ liệu nhạy cảm.</small>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-semibold">Thông tin hồ sơ</span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary mb-1"> Số điện thoại / Zalo liên hệ</label>
+                            <input type="tel" id="pref-phone" class="form-control py-2" placeholder="Nhập đủ 10 chữ số" maxlength="10" inputmode="numeric">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary mb-1"> Khoa / Chuyên ngành học</label>
+                            <input type="text" id="pref-major" class="form-control py-2" placeholder="VD: Kỹ thuật Phần mềm - NTTU">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-secondary mb-1"> Ngân sách dự kiến</label>
+                            <select id="pref-budget" class="form-select py-2">
+                                <option value="" selected>Chưa chọn ngân sách</option>
+                                <option value="Dưới 1.5 triệu/người">Dưới 1.5 triệu/người</option>
+                                <option value="1.5tr - 2.5 triệu/tháng">1.5tr - 2.5 triệu/tháng</option>
+                                <option value="2.5tr - 3.5 triệu/tháng">2.5tr - 3.5 triệu/tháng</option>
+                                <option value="Trên 3.5 triệu/tháng">Trên 3.5 triệu/tháng</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-secondary mb-1"> Khu vực ưu tiên</label>
+                            <input type="text" id="pref-location" class="form-control py-2" placeholder="VD: Quận 4, Quận 7">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-secondary mb-1"> Tình trạng hiện tại</label>
+                            <select id="pref-status" class="form-select py-2">
+                                <option value="" selected>Chưa chọn tình trạng</option>
+                                <option value="Chưa có phòng, tìm bạn thuê chung">Tìm bạn cùng đi thuê</option>
+                                <option value="Đã có phòng sẵn, tìm bạn vào ở ghép">Đã có phòng, tìm người ghép</option>
+                                <option value="Chỉ tìm phòng trọ ở một mình">Tìm phòng ở một mình</option>
+                                <option value="Đã ổn định chỗ ở">Đã ổn định chỗ ở</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary mb-1"> Giới thiệu bản thân & Mong muốn về bạn cùng phòng</label>
+                        <textarea id="pref-bio" class="form-control" rows="2" placeholder="Chia sẻ ngắn về tính cách, giờ giấc học tập và mong muốn của bạn..."></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="demo-cccd" class="form-label small fw-bold text-secondary mb-1">CCCD demo (10 chữ số)</label>
+                        <input id="demo-cccd" type="text" class="form-control py-2" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" autocomplete="off" placeholder="Ví dụ: 1234567890">
+                        <small class="text-muted">Chỉ kiểm tra đủ 10 chữ số và chỉ lưu trạng thái demo, không lưu số này. Không nhập CCCD thật.</small>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                        <span id="save-status-msg" class="small text-success fw-bold d-none"> Đã lưu cập nhật hồ sơ thành công!</span>
+                        <button type="button" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm ms-auto text-nowrap" onclick="saveProfileChanges()">
+                            <svg class="me-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg>
+                            Lưu thông tin hồ sơ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. THÓI QUEN SINH HOẠT -->
+                <div class="card p-4 shadow-sm border-0 rounded-4">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0"> Thói quen sinh hoạt của bạn</h5>
+                            <small class="text-muted">Bấm vào từng nhãn để bật/tắt hoặc làm trắc nghiệm lối sống gồm 10 câu.</small>
+                        </div>
+                        <button class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 fw-bold text-nowrap align-self-start align-self-sm-center shadow-sm"
+                            onclick="window.location.href='multiple_choice.html'">
+                            Làm lại trắc nghiệm ➔
+                        </button>
+                    </div>
+
+                    <div id="habit-tags-container" class="d-flex flex-wrap gap-2">
+                        <!-- Các nhãn thói quen được tạo động -->
+                    </div>
+                </div>
+
+                <!-- Lịch sử xác nhận quan tâm qua chat -->
+                <div class="card p-4 shadow-sm border-0 rounded-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0">Lịch sử xác nhận qua chat</h5>
+                            <small class="text-muted">Ghi nhận trao đổi giữa các thành viên; không phải hợp đồng hoặc xác nhận giao dịch.</small>
+                        </div>
+                        <span id="contract-badge-count" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold">0 lượt</span>
+                    </div>
+
+                    <div id="contracts-list-container" class="d-flex flex-column gap-2">
+                        <!-- Danh sách hợp đồng sẽ hiển thị tại đây -->
+                    </div>
+                </div>
+
+                <section class="card p-4 shadow-sm border border-danger-subtle rounded-4" aria-labelledby="account-deletion-title">
+                    <h5 id="account-deletion-title" class="fw-bold text-dark mb-2">Đóng tài khoản</h5>
+                    <p class="text-secondary small mb-3">
+                        Yêu cầu này sẽ khóa đăng nhập và ẩn tin phòng/hồ sơ ở ghép của bạn. Tin nhắn và dữ liệu liên quan được giữ lại; hệ thống chưa xóa dữ liệu vĩnh viễn. Thao tác không thể tự hủy trên website.
+                    </p>
+                    <label for="account-deletion-password" class="form-label small fw-semibold">Nhập mật khẩu hiện tại để xác nhận</label>
+                    <input id="account-deletion-password" type="password" class="form-control mb-3" autocomplete="current-password" maxlength="72" required>
+                    <div class="form-check mb-3">
+                        <input id="account-deletion-confirm" class="form-check-input" type="checkbox">
+                        <label class="form-check-label small" for="account-deletion-confirm">
+                            Tôi hiểu tài khoản sẽ bị khóa và nội dung công khai sẽ bị ẩn.
+                        </label>
+                    </div>
+                    <div id="account-deletion-feedback" class="small mb-3" role="status" aria-live="polite"></div>
+                    <button id="account-deletion-submit" type="button" class="btn btn-outline-danger rounded-pill px-4 align-self-start" onclick="requestAccountDeletion()">
+                        Gửi yêu cầu đóng tài khoản
+                    </button>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        fetch('footer.html')
+            .then(res => res.text())
+            .then(data => document.getElementById('footer-placeholder').innerHTML = data)
+            .catch(() => {});
+
+        const ALL_HABITS_CATALOG = [
+            { key: "Ngủ muộn", label: " Thức khuya / Ngủ muộn" },
+            { key: "Dậy sớm", label: " Dậy sớm điều độ" },
+            { key: "Gọn gàng", label: " Gọn gàng, sạch sẽ" },
+            { key: "Nấu ăn", label: " Thích tự nấu ăn" },
+            { key: "Yên tĩnh", label: " Cần không gian yên tĩnh" },
+            { key: "Không pet", label: " Không nuôi thú cưng" },
+            { key: "Không hút thuốc", label: " Không hút thuốc" }
+        ];
+
+        let activeHabits = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            loadBasicIdentity();
+            loadProfilePreferences().catch(error => {
+                console.error('Không thể đồng bộ hồ sơ cá nhân:', error);
+                showProfileSaveStatus(
+                    'Không thể đồng bộ hồ sơ từ máy chủ; dữ liệu cũ trên thiết bị chỉ là bản tạm.',
+                    true
+                );
+            });
+            loadUserHabits();
+            loadDigitalContracts();
+            fetchRealUserStats();
+            renderAccountRoles();
+        });
+
+        function renderAccountRoles() {
+            let roles = ['student'];
+            try {
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                if (Array.isArray(user.roles)) roles = user.roles;
+            } catch (error) {
+                console.error('Không thể tải vai trò tài khoản:', error);
+            }
+            const isStudent = roles.includes('student');
+            const isLandlord = roles.includes('landlord');
+            document.getElementById('profile-roles').textContent = isStudent && isLandlord
+                ? 'Sinh viên / người thuê · Chủ trọ'
+                : isLandlord ? 'Chủ trọ' : 'Sinh viên / người thuê';
+        }
+
+        async function requestAccountDeletion() {
+            const passwordInput = document.getElementById('account-deletion-password');
+            const confirmation = document.getElementById('account-deletion-confirm');
+            const feedback = document.getElementById('account-deletion-feedback');
+            const button = document.getElementById('account-deletion-submit');
+            feedback.textContent = '';
+            if (!passwordInput.value || !confirmation.checked) {
+                feedback.className = 'small mb-3 text-danger';
+                feedback.textContent = 'Nhập mật khẩu và xác nhận trước khi gửi yêu cầu.';
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Đang gửi yêu cầu...';
+            try {
+                const response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/account/deletion-requests`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: passwordInput.value, confirm: true })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Không thể gửi yêu cầu đóng tài khoản.');
+
+                feedback.className = 'small mb-3 text-success';
+                feedback.textContent = data.message;
+                const localKeys = Object.keys(localStorage);
+                localKeys.forEach((key) => {
+                    if ([
+                        'isLoggedIn', 'userName', 'userAvatar', 'userPhone', 'user',
+                        'userRoles', 'token', 'savedRooms', 'unimatch_my_habits'
+                    ].includes(key) || key.startsWith('profile_pref_')) {
+                        localStorage.removeItem(key);
+                    }
+                });
+                sessionStorage.removeItem('unimatch_csrf_token');
+                if (window.setUniMatchCsrfToken) window.setUniMatchCsrfToken('');
+                passwordInput.value = '';
+                setTimeout(() => { window.location.href = 'index.html'; }, 1500);
+            } catch (error) {
+                feedback.className = 'small mb-3 text-danger';
+                feedback.textContent = error.message || 'Không thể kết nối máy chủ.';
+                button.disabled = false;
+                button.textContent = 'Gửi yêu cầu đóng tài khoản';
+            }
+        }
+
+        // 1. Nạp thông tin định danh & E-KYC
+        function loadBasicIdentity() {
+            const userName = (localStorage.getItem('userName') || 'Người dùng').trim();
+            const userAvatar = localStorage.getItem('userAvatar') || userName.substring(0, 2).toUpperCase();
+            let userEmail = '';
+
+            try {
+                const userObj = JSON.parse(localStorage.getItem('user') || '{}');
+                if (userObj.email) userEmail = userObj.email;
+            } catch (e) {}
+
+            document.getElementById('profile-name').innerText = userName;
+            document.getElementById('profile-avatar').innerText = userAvatar;
+            document.getElementById('profile-email').innerText = userEmail || 'Chưa cập nhật';
+        }
+
+        // 2. Nạp & Lưu thông tin cá nhân + nhu cầu tìm trọ
+        function showProfileSaveStatus(message, isError = false) {
+            const msgEl = document.getElementById('save-status-msg');
+            msgEl.textContent = message;
+            msgEl.className = `small fw-bold ${isError ? 'text-danger' : 'text-success'}`;
+        }
+
+        function populateProfilePreferences(phone, prefs, emailFormatVerified = false, identityDemoStatus = 'not_verified') {
+            document.getElementById('pref-phone').value = phone || '';
+            document.getElementById('pref-major').value = prefs.major || '';
+            document.getElementById('left-major-display').innerText = prefs.major || 'Chưa cập nhật';
+            document.getElementById('pref-budget').value = prefs.budget || '';
+            document.getElementById('pref-location').value = prefs.location || '';
+            document.getElementById('pref-status').value = prefs.status || '';
+            document.getElementById('pref-bio').value = prefs.bio || '';
+            document.getElementById('demo-cccd').value = '';
+            const emailStatus = document.getElementById('email-demo-status');
+            emailStatus.textContent = emailFormatVerified
+                ? 'Đã xác thực (demo · chỉ kiểm tra .edu.vn)'
+                : 'Chưa đạt định dạng email trường';
+            emailStatus.className = emailFormatVerified
+                ? 'text-success fw-bold'
+                : 'text-warning-emphasis fw-bold';
+            const identityStatus = document.getElementById('profile-identity-status');
+            identityStatus.textContent = identityDemoStatus === 'format_verified'
+                ? 'Đã xác thực (demo · đủ 10 chữ số)'
+                : 'Chưa nhập';
+            identityStatus.className = identityDemoStatus === 'format_verified'
+                ? 'text-success fw-bold'
+                : 'text-warning-emphasis fw-bold';
+        }
+
+        async function loadProfilePreferences() {
+            const userName = (localStorage.getItem('userName') || 'user').trim().toLowerCase();
+            const userKey = `profile_pref_${userName}`;
+            let legacyPrefs = null;
+
+            const storedPrefs = localStorage.getItem(userKey);
+            if (storedPrefs) {
+                try {
+                    const parsed = JSON.parse(storedPrefs);
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) legacyPrefs = parsed;
+                } catch (error) {
+                    console.error('Không thể đọc hồ sơ cũ trên thiết bị:', error);
+                }
+            }
+
+            try {
+                let response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/account/profile`);
+                let data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Không thể tải hồ sơ cá nhân.');
+
+                if (!data.updatedAt && legacyPrefs) {
+                    response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/account/profile`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            phone: legacyPrefs.phone || data.phone || localStorage.getItem('userPhone') || '',
+                            major: legacyPrefs.major || '',
+                            budget: legacyPrefs.budget || '',
+                            location: legacyPrefs.location || '',
+                            status: legacyPrefs.status || '',
+                            bio: legacyPrefs.bio || ''
+                        })
+                    });
+                    data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Không thể chuyển hồ sơ cũ vào tài khoản.');
+                    localStorage.removeItem(userKey);
+                }
+
+                populateProfilePreferences(
+                    data.phone,
+                    data.profilePreferences || {},
+                    data.emailFormatVerified,
+                    data.identityDemoStatus
+                );
+            } catch (error) {
+                if (legacyPrefs) {
+                    populateProfilePreferences(
+                        legacyPrefs.phone || localStorage.getItem('userPhone') || '',
+                        legacyPrefs
+                    );
+                }
+                throw error;
+            }
+        }
+
+        async function saveProfileChanges() {
+            const userName = (localStorage.getItem('userName') || 'user').trim().toLowerCase();
+            const userKey = `profile_pref_${userName}`;
+            const updatedPrefs = {
+                phone: document.getElementById('pref-phone').value.trim(),
+                major: document.getElementById('pref-major').value.trim(),
+                budget: document.getElementById('pref-budget').value,
+                location: document.getElementById('pref-location').value.trim(),
+                status: document.getElementById('pref-status').value,
+                bio: document.getElementById('pref-bio').value.trim(),
+                demoCccd: document.getElementById('demo-cccd').value.trim()
+            };
+
+            const button = document.querySelector('[onclick="saveProfileChanges()"]');
+            const msgEl = document.getElementById('save-status-msg');
+            button.disabled = true;
+            button.textContent = 'Đang lưu...';
+            msgEl.classList.add('d-none');
+            try {
+                const response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/account/profile`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updatedPrefs)
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Không thể lưu hồ sơ cá nhân.');
+
+                try {
+                    localStorage.setItem('userPhone', data.phone || '');
+                    localStorage.removeItem(userKey);
+                } catch (error) {
+                    console.error('Không thể cập nhật bộ nhớ hồ sơ phụ trên thiết bị:', error);
+                }
+                populateProfilePreferences(
+                    data.phone,
+                    data.profilePreferences || {},
+                    data.emailFormatVerified,
+                    data.identityDemoStatus
+                );
+                showProfileSaveStatus(data.message || 'Đã lưu thông tin hồ sơ vào tài khoản.');
+            } catch (error) {
+                showProfileSaveStatus(error.message || 'Không thể lưu hồ sơ cá nhân.', true);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = `
+                    <svg class="me-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg>
+                    Lưu thông tin hồ sơ
+                `;
+            }
+        }
+
+        // 3. Nạp & Bật/Tắt các nhãn thói quen sinh hoạt
+        function loadUserHabits() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('unimatch_my_habits') || 'null');
+                if (Array.isArray(saved) && saved.length > 0) {
+                    activeHabits = saved;
+                } else {
+                    activeHabits = ["Ngủ muộn", "Gọn gàng", "Nấu ăn", "Yên tĩnh", "Không pet", "Không hút thuốc"];
+                    localStorage.setItem('unimatch_my_habits', JSON.stringify(activeHabits));
+                }
+            } catch (e) {
+                activeHabits = ["Ngủ muộn", "Gọn gàng", "Nấu ăn", "Yên tĩnh", "Không pet"];
+            }
+            renderHabitChips();
+        }
+
+        function renderHabitChips() {
+            const container = document.getElementById('habit-tags-container');
+            container.innerHTML = ALL_HABITS_CATALOG.map(item => {
+                const isActive = activeHabits.includes(item.key);
+                return `
+                    <span class="rounded-pill habit-chip ${isActive ? 'active' : 'inactive'}" onclick="toggleHabitChip('${item.key}')">
+                        ${isActive ? ' ' : '+ '}${item.label}
+                    </span>
+                `;
+            }).join('');
+        }
+
+        function toggleHabitChip(habitKey) {
+            if (activeHabits.includes(habitKey)) {
+                if (activeHabits.length <= 2) {
+                    return alert("Hãy giữ lại ít nhất 2 thói quen để hồ sơ có thông tin tham khảo.");
+                }
+                activeHabits = activeHabits.filter(k => k !== habitKey);
+            } else {
+                // Nếu chọn Ngủ muộn thì tắt Dậy sớm và ngược lại
+                if (habitKey === "Ngủ muộn") activeHabits = activeHabits.filter(k => k !== "Dậy sớm");
+                if (habitKey === "Dậy sớm") activeHabits = activeHabits.filter(k => k !== "Ngủ muộn");
+                activeHabits.push(habitKey);
+            }
+            localStorage.setItem('unimatch_my_habits', JSON.stringify(activeHabits));
+            renderHabitChips();
+        }
+
+        // 4. Hiển thị các lượt xác nhận quan tâm được gửi qua chat
+        function loadDigitalContracts() {
+            const myName = (localStorage.getItem('userName') || '').normalize('NFC').trim();
+            const container = document.getElementById('contracts-list-container');
+            const badgeCount = document.getElementById('contract-badge-count');
+            const statContracts = document.getElementById('stat-contracts-count');
+
+            let contracts = [];
+
+            try {
+                const savedChat = localStorage.getItem(`unimatch_chat_${myName}`);
+                if (savedChat) {
+                    const historyObj = JSON.parse(savedChat);
+                    Object.keys(historyObj).forEach(partner => {
+                        const msgs = historyObj[partner] || [];
+                        msgs.forEach(m => {
+                            if (m.text && (m.text.includes('[XÁC NHẬN QUAN TÂM UNIMATCH') || m.text.includes('[XÁC NHẬN DEMO UNIMATCH') || m.text.includes('[HỢP ĐỒNG SỐ UNIMATCH'))) {
+                                const roomMatch = m.text.match(/"([^"]+)"/);
+                                const roomName = roomMatch ? roomMatch[1] : 'Ghép trọ UniMatch';
+
+                                if (!contracts.some(c => c.roomName === roomName && c.partner === partner)) {
+                                    contracts.push({
+                                        roomName: roomName,
+                                        partner: partner,
+                                        time: m.time || 'Chưa có thời gian'
+                                    });
+                                }
+                            }
+                        });
+                    });
+                }
+            } catch (e) {}
+
+            badgeCount.innerText = `${contracts.length} lượt`;
+            if (statContracts) statContracts.innerText = contracts.length;
+
+            if (contracts.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'text-center py-3 bg-light rounded-3 border small text-muted';
+                emptyState.textContent = 'Chưa có lượt xác nhận quan tâm nào trong các cuộc trò chuyện.';
+                container.replaceChildren(emptyState);
+                return;
+            }
+
+            const items = contracts.map((contract) => {
+                const item = document.createElement('div');
+                item.className = 'contract-item p-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2';
+
+                const details = document.createElement('div');
+                const room = document.createElement('strong');
+                room.className = 'text-dark';
+                room.textContent = contract.roomName;
+
+                const meta = document.createElement('div');
+                meta.className = 'small text-secondary';
+                meta.textContent = `Trao đổi với ${contract.partner} · ${contract.time}`;
+                details.append(room, meta);
+
+                const status = document.createElement('span');
+                status.className = 'badge bg-light text-secondary border rounded-pill px-3 py-1.5 fw-medium text-nowrap';
+                status.textContent = 'Đã ghi nhận qua chat';
+                item.append(details, status);
+                return item;
+            });
+            container.replaceChildren(...items);
+        }
+
+        // 5. Đồng bộ số lượng Tin đã đăng & Phòng đã lưu thật
+        async function fetchRealUserStats() {
+            // Đếm phòng đã lưu
+            try {
+                const savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
+                const savedMates = JSON.parse(localStorage.getItem('savedMates') || '[]');
+                document.getElementById('stat-saved-count').innerText = savedRooms.length + savedMates.length;
+            } catch (e) {}
+
+            // Đếm tin đã đăng từ Backend
+if (localStorage.getItem('isLoggedIn') !== 'true') return;
+
+let roles = ['student'];
+try {
+    const userObj = JSON.parse(localStorage.getItem('user') || '{}');
+    if (Array.isArray(userObj.roles)) roles = userObj.roles;
+} catch (e) {}
+
+try {
+    const [roomsRes, matesRes] = await Promise.all([
+        roles.includes('landlord')
+            ? fetch('http://localhost:3000/api/users/my-rooms')
+            : Promise.resolve({ ok: false }),
+        roles.includes('student')
+            ? fetch('http://localhost:3000/api/users/my-mates')
+            : Promise.resolve({ ok: false })
+    ]);
+    const myRooms = roomsRes.ok ? await roomsRes.json() : [];
+    const myMates = matesRes.ok ? await matesRes.json() : [];
+    const totalPosts = (Array.isArray(myRooms) ? myRooms.length : 0) + (Array.isArray(myMates) ? myMates.length : 0);
+    document.getElementById('stat-posts-count').innerText = totalPosts;
+} catch (e) {}
+        }
+    </script>
+</body>
+
+</html>

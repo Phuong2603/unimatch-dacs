@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Thuê & hóa đơn - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .rental-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+        }
+
+        .invoice-qr {
+            width: 220px;
+            max-width: 100%;
+        }
+
+        .invoice-item-row {
+            display: grid;
+            grid-template-columns: minmax(110px, 0.8fr) minmax(130px, 1.4fr) minmax(100px, 0.8fr) auto;
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 575px) {
+            .invoice-item-row {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .invoice-item-row .item-description {
+                grid-column: 1 / -1;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <div id="navbar-placeholder"></div>
+    <main class="container py-4" style="max-width: 1080px; min-height: 85vh; margin-top: 70px;">
+        <div class="mb-4">
+            <h1 class="h3 fw-bold">Thuê phòng & hóa đơn</h1>
+            <p class="text-muted mb-0">Quản lý lời mời thuê, kỳ thuê và các khoản cần thanh toán trong một nơi.</p>
+        </div>
+
+        <div class="alert alert-warning small" role="note">
+            UniMatch không giữ hoặc xác minh tiền chuyển khoản. QR chuyển trực tiếp đến tài khoản chủ trọ; chỉ chủ trọ
+            mới xác nhận đã nhận tiền sau khi tự kiểm tra ngân hàng.
+        </div>
+        <div id="page-feedback" class="alert d-none" role="status" aria-live="polite"></div>
+
+        <section id="landlord-tools" class="d-none">
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h2 class="h5 fw-bold mb-1">Tài khoản nhận tiền</h2>
+                <p class="small text-muted">Thông tin được lưu riêng trong tài khoản và sao chép vào hóa đơn bạn lập.
+                    Người thuê sẽ thấy thông tin này trên QR.</p>
+                <form id="bank-form" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="bank-code" class="form-label small fw-semibold">Mã ngân hàng VietQR</label>
+                        <select id="bank-code" class="form-select" required>
+                            <option value="">Đang tải danh sách ngân hàng...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="bank-account-number" class="form-label small fw-semibold">Số tài khoản</label>
+                        <input id="bank-account-number" class="form-control" inputmode="numeric" autocomplete="off"
+                            minlength="6" maxlength="20" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="bank-account-name" class="form-label small fw-semibold">Tên chủ tài khoản</label>
+                        <input id="bank-account-name" class="form-control" autocomplete="name" minlength="2"
+                            maxlength="100" required>
+                    </div>
+                    <div class="col-12 d-flex align-items-center gap-3">
+                        <button id="bank-save-button" type="submit"
+                            class="btn btn-outline-primary rounded-pill px-4">Lưu thông tin nhận tiền</button>
+                        <span id="bank-feedback" class="small" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                <h2 class="h5 fw-bold mb-1">Mời người thuê vào hồ sơ thuê</h2>
+                <p class="small text-muted">Nhập email của tài khoản đã đăng ký. Người thuê phải tự chấp nhận lời mời
+                    trước khi có hóa đơn.</p>
+                <form id="tenancy-invite-form" class="row g-3">
+                    <div class="col-md-5">
+                        <label for="invite-room" class="form-label small fw-semibold">Phòng đang tìm khách</label>
+                        <select id="invite-room" class="form-select" required>
+                            <option value="">Đang tải tin phòng...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="invite-tenant-email" class="form-label small fw-semibold">Email người thuê</label>
+                        <input id="invite-tenant-email" type="email" class="form-control" maxlength="254" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="invite-rent" class="form-label small fw-semibold">Tiền thuê/tháng</label>
+                        <input id="invite-rent" type="number" class="form-control" min="1" max="1000000000" step="1"
+                            required>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="invite-start-date" class="form-label small fw-semibold">Bắt đầu từ</label>
+                        <input id="invite-start-date" type="date" class="form-control" required>
+                    </div>
+                    <div class="col-12 d-flex align-items-center gap-3">
+                        <button id="invite-submit" type="submit" class="btn btn-primary rounded-pill px-4">Gửi lời mời
+                            thuê</button>
+                        <span id="invite-feedback" class="small" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section id="viewings" class="mb-4" aria-labelledby="viewings-title">
+            <h2 id="viewings-title" class="h5 fw-bold mb-3">Lịch xem phòng</h2>
+            <div id="viewings-list" class="d-flex flex-column gap-3">
+                <div class="text-center text-muted py-4">Đang tải lịch xem phòng...</div>
+            </div>
+        </section>
+
+        <section class="mb-4" aria-labelledby="tenancies-title">
+            <h2 id="tenancies-title" class="h5 fw-bold mb-3">Hồ sơ thuê của bạn</h2>
+            <div id="tenancies-list" class="d-flex flex-column gap-3">
+                <div class="text-center text-muted py-4">Đang tải hồ sơ thuê...</div>
+            </div>
+        </section>
+
+        <section id="invoices" class="mb-5" aria-labelledby="invoices-title">
+            <h2 id="invoices-title" class="h5 fw-bold mb-3">Hóa đơn và thanh toán</h2>
+            <div id="invoices-list" class="d-flex flex-column gap-3">
+                <div class="text-center text-muted py-4">Hóa đơn sẽ xuất hiện khi hồ sơ thuê được chấp nhận.</div>
+            </div>
+        </section>
+    </main>
+    <div id="footer-placeholder"></div>
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const apiUrl = window.UNIMATCH_API_BASE_URL;
+        const tenancyCache = new Map();
+        let currentRoles = ['student'];
+        let currentUserId = '';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (localStorage.getItem('isLoggedIn') !== 'true') {
+                showPageMessage('Vui lòng đăng nhập để xem hồ sơ thuê và hóa đơn.', 'warning');
+                document.getElementById('tenancies-list').replaceChildren(
+                    createTextElement('p', 'Bạn cần đăng nhập để tiếp tục.', 'text-muted')
+                );
+                document.getElementById('viewings-list').replaceChildren(
+                    createTextElement('p', 'Đăng nhập để đặt và quản lý lịch xem phòng.', 'text-muted')
+                );
+                return;
+            }
+
+            try {
+                const meResponse = await fetch(`${apiUrl}/api/me`);
+                const meData = await readApiResponse(meResponse);
+                if (!meData.user) throw new Error('Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.');
+                currentRoles = Array.isArray(meData.user.roles) ? meData.user.roles : ['student'];
+                currentUserId = String(meData.user.id || '');
+            } catch (error) {
+                showPageMessage(error.message || 'Không thể tải dữ liệu thuê.', 'danger');
+                document.getElementById('tenancies-list').replaceChildren(
+                    createTextElement('p', error.message || 'Không thể kết nối máy chủ.', 'text-danger')
+                );
+                return;
+            }
+
+            if (currentRoles.includes('landlord')) {
+                document.getElementById('landlord-tools').classList.remove('d-none');
+                const ownerLoads = await Promise.allSettled([
+                    loadBankOptions().then(loadBankDetails),
+                    loadOwnerRooms()
+                ]);
+                if (ownerLoads[0].status === 'rejected') {
+                    setInlineFeedback('bank-feedback', ownerLoads[0].reason.message || 'Không thể tải tài khoản nhận tiền.', true);
+                }
+                if (ownerLoads[1].status === 'rejected') {
+                    document.getElementById('invite-room').replaceChildren(new Option('Không thể tải danh sách phòng', ''));
+                    setInlineFeedback('invite-feedback', ownerLoads[1].reason.message || 'Không thể tải danh sách phòng.', true);
+                }
+            } else {
+                document.getElementById('landlord-tools').classList.add('d-none');
+            }
+
+            try {
+                await loadTenancies();
+            } catch (error) {
+                showPageMessage(error.message || 'Không thể tải hồ sơ thuê.', 'danger');
+                document.getElementById('tenancies-list').replaceChildren(
+                    createTextElement('p', error.message || 'Không thể kết nối máy chủ.', 'text-danger')
+                );
+            }
+            try {
+                await loadViewings();
+            } catch (error) {
+                document.getElementById('viewings-list').replaceChildren(
+                    createTextElement('p', error.message || 'Không thể tải lịch xem phòng.', 'text-danger bg-white p-3 rounded-4 border')
+                );
+            }
+        });
+
+        function createTextElement(tag, text, className) {
+            const element = document.createElement(tag);
+            element.textContent = text;
+            if (className) element.className = className;
+            return element;
+        }
+
+        function showPageMessage(message, type) {
+            const element = document.getElementById('page-feedback');
+            element.textContent = message;
+            element.className = `alert alert-${type}`;
+        }
+
+        function setInlineFeedback(elementId, message, isError = false) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `small ${isError ? 'text-danger' : 'text-success'}`;
+        }
+
+        async function refreshAfterMutation(message, refreshOwnerRooms = false) {
+            showPageMessage(message, 'success');
+            const refreshes = [loadTenancies()];
+            if (refreshOwnerRooms) refreshes.push(loadOwnerRooms());
+            const results = await Promise.allSettled(refreshes);
+            const failedRefresh = results.find((result) => result.status === 'rejected');
+            if (failedRefresh) {
+                showPageMessage(
+                    `${message} Thao tác đã được lưu nhưng chưa thể tải lại dữ liệu: ${failedRefresh.reason.message || 'Lỗi kết nối.'}`,
+                    'warning'
+                );
+            }
+        }
+
+        async function readApiResponse(response) {
+            let data;
+            try {
+                data = await response.json();
+            } catch {
+                throw new Error('Máy chủ trả về phản hồi không hợp lệ. Vui lòng thử lại sau.');
+            }
+            if (!data || typeof data !== 'object') {
+                throw new Error('Máy chủ trả về dữ liệu không hợp lệ. Vui lòng thử lại sau.');
+            }
+            if (!response.ok) throw new Error(data.message || `Yêu cầu thất bại (${response.status}).`);
+            return data;
+        }
+
+        async function loadBankDetails() {
+            const response = await fetch(`${apiUrl}/api/account/bank-details`);
+            const details = await readApiResponse(response);
+            const bankSelect = document.getElementById('bank-code');
+            bankSelect.value = details.bankCode || '';
+            if (details.bankCode && bankSelect.value !== details.bankCode) {
+                setInlineFeedback(
+                    'bank-feedback',
+                    `Mã ngân hàng đã lưu (${details.bankCode}) không được VietQR hỗ trợ. Hãy chọn ngân hàng đúng và lưu lại.`,
+                    true
+                );
+            }
+            document.getElementById('bank-account-number').value = details.accountNumber || '';
+            document.getElementById('bank-account-name').value = details.accountName || '';
+        }
+
+        async function loadBankOptions() {
+            const response = await fetch(`${apiUrl}/api/banks`);
+            const data = await readApiResponse(response);
+            if (!Array.isArray(data.banks) || !data.banks.length) {
+                throw new Error('Danh sách ngân hàng VietQR hiện không khả dụng.');
+            }
+            const options = [new Option('Chọn ngân hàng nhận tiền', '')];
+            data.banks.forEach((bank) => {
+                if (typeof bank.code === 'string' && typeof bank.name === 'string') {
+                    options.push(new Option(`${bank.name} (${bank.code})`, bank.code));
+                }
+            });
+            document.getElementById('bank-code').replaceChildren(...options);
+        }
+
+        async function loadOwnerRooms() {
+            const response = await fetch(`${apiUrl}/api/users/my-rooms`);
+            const rooms = await readApiResponse(response);
+            const select = document.getElementById('invite-room');
+            const options = [new Option('Chọn phòng đang tìm khách', '')];
+            rooms.filter((room) => room.status === 'active' && !room.activeTenancy)
+                .forEach((room) => options.push(new Option(`${room.title} · ${room.price}`, room._id)));
+            select.replaceChildren(...options);
+            const requestedRoom = new URLSearchParams(window.location.search).get('roomId');
+            if (requestedRoom && rooms.some((room) => room._id === requestedRoom)) {
+                select.value = requestedRoom;
+                const rent = Number(String(rooms.find((room) => room._id === requestedRoom).price || '').replace(/\D/g, ''));
+                if (Number.isSafeInteger(rent) && rent > 0) document.getElementById('invite-rent').value = rent;
+            }
+        }
+
+        async function loadTenancies() {
+            const response = await fetch(`${apiUrl}/api/tenancies`);
+            const tenancies = await readApiResponse(response);
+            tenancies.forEach((tenancy) => tenancyCache.set(tenancy._id, tenancy));
+            const container = document.getElementById('tenancies-list');
+            container.replaceChildren();
+            const invoiceContainer = document.getElementById('invoices-list');
+            invoiceContainer.replaceChildren();
+            if (!tenancies.length) {
+                container.append(createTextElement('p', 'Chưa có hồ sơ thuê nào. Khi có lời mời, người thuê sẽ thấy tại đây.', 'text-muted bg-white p-4 rounded-4 border'));
+                invoiceContainer.append(
+                    createTextElement('p', 'Chưa có hóa đơn.', 'text-muted bg-white p-4 rounded-4 border')
+                );
+                return;
+            }
+            const invoiceGroups = [];
+            for (const tenancy of tenancies) {
+                container.append(createTenancyCard(tenancy));
+                if (tenancy.status === 'active' || tenancy.currentUserRole === 'tenant') {
+                    invoiceGroups.push(tenancy);
+                }
+            }
+            const invoiceResults = await Promise.allSettled(invoiceGroups.map(loadInvoices));
+            invoiceResults.forEach((result, index) => {
+                const tenancy = invoiceGroups[index];
+                if (result.status === 'rejected') {
+                    invoiceContainer.append(createTextElement(
+                        'p',
+                        `Không thể tải hóa đơn cho ${tenancy.room?.title || 'phòng thuê'}: ${result.reason.message || 'Lỗi kết nối.'}`,
+                        'text-danger bg-white p-3 rounded-4 border'
+                    ));
+                } else {
+                    result.value.invoices.forEach((invoice) => invoiceContainer.append(createInvoiceCard(invoice, tenancy.currentUserRole)));
+                }
+                if (tenancy.currentUserRole === 'landlord' && tenancy.status === 'active') {
+                    invoiceContainer.append(createInvoiceForm(tenancy));
+                }
+            });
+            if (!invoiceContainer.children.length) {
+                invoiceContainer.append(createTextElement('p', 'Chưa có hóa đơn cho các hồ sơ thuê này.', 'text-muted bg-white p-4 rounded-4 border'));
+            }
+        }
+
+        async function loadViewings() {
+            const response = await fetch(`${apiUrl}/api/viewings`);
+            const appointments = await readApiResponse(response);
+            const container = document.getElementById('viewings-list');
+            container.replaceChildren();
+            if (!appointments.length) {
+                container.append(createTextElement(
+                    'p',
+                    'Chưa có lịch xem phòng. Khi bạn đặt lịch hoặc có người đặt xem phòng của bạn, thông tin sẽ xuất hiện tại đây.',
+                    'text-muted bg-white p-4 rounded-4 border'
+                ));
+                return;
+            }
+            appointments.forEach((appointment) => container.append(createViewingCard(appointment)));
+        }
+
+        function createViewingCard(appointment) {
+            const card = document.createElement('article');
+            card.className = 'card rental-card shadow-sm p-3 p-md-4';
+            const isLandlord = appointment.landlord?._id === currentUserId;
+            const roomTitle = appointment.room?.title || 'Tin phòng không còn khả dụng';
+            const statusLabels = {
+                pending: 'Chờ chủ trọ phản hồi',
+                proposed: 'Chờ người thuê phản hồi giờ đề xuất',
+                confirmed: 'Đã xác nhận',
+                declined: 'Đã từ chối',
+                cancelled: 'Đã hủy'
+            };
+            card.append(
+                createTextElement('h3', roomTitle, 'h6 fw-bold mb-1'),
+                createTextElement(
+                    'p',
+                    isLandlord
+                        ? `Người thuê: ${appointment.tenant?.name || 'Tài khoản không còn hoạt động'}`
+                        : `Chủ trọ: ${appointment.landlord?.name || 'Tài khoản không còn hoạt động'}`,
+                    'small text-muted mb-2'
+                ),
+                createTextElement('span', statusLabels[appointment.status] || appointment.status, 'badge text-bg-light border align-self-start')
+            );
+            card.append(createTextElement(
+                'p',
+                `Giờ người thuê yêu cầu: ${formatDateTime(appointment.requestedAt)}`,
+                'small text-secondary mt-2 mb-1'
+            ));
+            if (appointment.proposedAt) {
+                card.append(createTextElement(
+                    'p',
+                    `Giờ chủ trọ đề xuất: ${formatDateTime(appointment.proposedAt)}`,
+                    'small text-primary mb-1'
+                ));
+            }
+            if (appointment.scheduledAt) {
+                card.append(createTextElement(
+                    'p',
+                    `Giờ đã xác nhận: ${formatDateTime(appointment.scheduledAt)} · Thời lượng dự kiến 60 phút`,
+                    'small text-success fw-semibold mb-1'
+                ));
+            }
+            if (appointment.tenantNote) {
+                card.append(createTextElement('p', `Ghi chú người thuê: ${appointment.tenantNote}`, 'small text-muted mb-1'));
+            }
+            if (appointment.landlordNote) {
+                card.append(createTextElement('p', `Ghi chú chủ trọ: ${appointment.landlordNote}`, 'small text-muted mb-1'));
+            }
+
+            if (isLandlord && appointment.status === 'pending') {
+                const actions = document.createElement('div');
+                actions.className = 'd-flex flex-wrap gap-2 mt-3';
+                actions.append(
+                    createActionButton('Xác nhận giờ', 'btn btn-sm btn-primary rounded-pill', () => respondToViewing(appointment._id, 'confirm')),
+                    createActionButton('Đề xuất giờ khác', 'btn btn-sm btn-outline-primary rounded-pill', () => {
+                        const form = card.querySelector('.viewing-proposal-form');
+                        form.classList.toggle('d-none');
+                    }),
+                    createActionButton('Từ chối', 'btn btn-sm btn-outline-secondary rounded-pill', () => respondToViewing(appointment._id, 'decline'))
+                );
+                const form = document.createElement('form');
+                form.className = 'viewing-proposal-form d-none mt-3';
+                const minimum = new Date(Date.now() + 15 * 60 * 1000);
+                const maximum = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+                form.innerHTML = `
+                    <label class="form-label small fw-semibold">Chọn giờ đề xuất</label>
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <input name="proposedAt" type="datetime-local" class="form-control" min="${toLocalDateTimeValue(minimum)}" max="${toLocalDateTimeValue(maximum)}" required>
+                        <button class="btn btn-sm btn-primary rounded-pill flex-shrink-0" type="submit">Gửi đề xuất</button>
+                    </div>
+                `;
+                form.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    const start = new Date(form.elements.proposedAt.value);
+                    if (Number.isNaN(start.getTime())) {
+                        showPageMessage('Vui lòng chọn thời gian đề xuất hợp lệ.', 'warning');
+                        return;
+                    }
+                    respondToViewing(appointment._id, 'propose', { proposedAt: start.toISOString() });
+                });
+                card.append(actions, form);
+            } else if (!isLandlord && appointment.status === 'proposed') {
+                const actions = document.createElement('div');
+                actions.className = 'd-flex gap-2 mt-3';
+                actions.append(
+                    createActionButton('Chấp nhận giờ đề xuất', 'btn btn-sm btn-primary rounded-pill', () => acceptViewingProposal(appointment._id)),
+                    createActionButton('Hủy lịch', 'btn btn-sm btn-outline-danger rounded-pill', () => cancelViewing(appointment._id))
+                );
+                card.append(actions);
+            } else if (['pending', 'proposed', 'confirmed'].includes(appointment.status)) {
+                card.append(createActionButton(
+                    'Hủy lịch xem',
+                    'btn btn-sm btn-outline-danger rounded-pill mt-3 align-self-start',
+                    () => cancelViewing(appointment._id)
+                ));
+            }
+            return card;
+        }
+
+        function toLocalDateTimeValue(date) {
+            const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
+            return localDate.toISOString().slice(0, 16);
+        }
+
+        function formatDateTime(value) {
+            const date = new Date(value);
+            return Number.isNaN(date.getTime())
+                ? 'Thời gian không hợp lệ'
+                : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+        }
+
+        async function respondToViewing(id, action, extra = {}) {
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/viewings/${encodeURIComponent(id)}/respond`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, ...extra })
+                }));
+                showPageMessage(result.message, 'success');
+                await loadViewings();
+            } catch (error) {
+                showPageMessage(error.message || 'Không thể cập nhật lịch xem.', 'danger');
+            }
+        }
+
+        async function acceptViewingProposal(id) {
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/viewings/${encodeURIComponent(id)}/accept-proposal`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                }));
+                showPageMessage(result.message, 'success');
+                await loadViewings();
+            } catch (error) {
+                showPageMessage(error.message || 'Không thể xác nhận giờ xem.', 'danger');
+            }
+        }
+
+        async function cancelViewing(id) {
+            if (!window.confirm('Hủy lịch xem phòng này?')) return;
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/viewings/${encodeURIComponent(id)}/cancel`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                }));
+                showPageMessage(result.message, 'success');
+                await loadViewings();
+            } catch (error) {
+                showPageMessage(error.message || 'Không thể hủy lịch xem.', 'danger');
+            }
+        }
+
+        function createTenancyCard(tenancy) {
+            const card = document.createElement('article');
+            card.className = 'card rental-card shadow-sm p-3 p-md-4';
+            const isLandlord = tenancy.currentUserRole === 'landlord';
+            const tenantName = tenancy.tenant?.name || 'Tài khoản người thuê không còn hoạt động';
+            const landlordName = tenancy.landlord?.name || 'Tài khoản chủ trọ không còn hoạt động';
+            const roomTitle = tenancy.room?.title || 'Tin phòng không còn khả dụng';
+            const heading = createTextElement('h3', roomTitle, 'h6 fw-bold mb-1');
+            const meta = createTextElement(
+                'p',
+                `${isLandlord ? `Người thuê: ${tenantName} (${tenancy.tenant?.email || ''})` : `Chủ trọ: ${landlordName}`} · Tiền thuê ${Number(tenancy.monthlyRent).toLocaleString('vi-VN')}đ/tháng`,
+                'small text-muted mb-2'
+            );
+            const statusLabels = {
+                invited: 'Đang chờ người thuê phản hồi',
+                active: 'Đang thuê',
+                declined: 'Lời mời bị từ chối',
+                cancelled: 'Chủ trọ đã hủy lời mời',
+                ended: 'Đã kết thúc'
+            };
+            const status = createTextElement('span', statusLabels[tenancy.status] || tenancy.status, 'badge text-bg-light border align-self-start');
+            const dates = createTextElement(
+                'p',
+                `Bắt đầu: ${formatDateOnly(tenancy.startDate)}${tenancy.endDate ? ` · Kết thúc: ${formatDateOnly(tenancy.endDate)}` : ''}`,
+                'small text-secondary mt-2 mb-0'
+            );
+            card.append(heading, meta, status, dates);
+
+            if (!isLandlord && tenancy.status === 'invited') {
+                const actions = document.createElement('div');
+                actions.className = 'd-flex gap-2 mt-3';
+                actions.append(
+                    createActionButton('Chấp nhận lời mời', 'btn btn-sm btn-primary rounded-pill', () => respondToInvite(tenancy._id, 'accept')),
+                    createActionButton('Từ chối', 'btn btn-sm btn-outline-secondary rounded-pill', () => respondToInvite(tenancy._id, 'decline'))
+                );
+                card.append(actions);
+            }
+            if (isLandlord && tenancy.status === 'invited') {
+                const note = createTextElement('p', 'Người thuê cần đăng nhập và chấp nhận lời mời. Chưa thể lập hóa đơn.', 'small text-muted mt-3 mb-0');
+                card.append(
+                    note,
+                    createActionButton('Hủy lời mời', 'btn btn-sm btn-outline-danger rounded-pill mt-2 align-self-start', () => cancelInvite(tenancy._id))
+                );
+            }
+            if (isLandlord && tenancy.status === 'active') {
+                const actions = document.createElement('div');
+                actions.className = 'd-flex flex-wrap gap-2 mt-3';
+                actions.append(
+                    createActionButton('Lập hóa đơn tháng', 'btn btn-sm btn-primary rounded-pill', () => showInvoiceForm(tenancy._id)),
+                    createActionButton('Kết thúc kỳ thuê', 'btn btn-sm btn-outline-danger rounded-pill', () => endTenancy(tenancy._id))
+                );
+                card.append(actions);
+            }
+            return card;
+        }
+
+        function createActionButton(label, className, handler) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.className = className;
+            button.addEventListener('click', handler);
+            return button;
+        }
+
+        async function respondToInvite(id, response) {
+            const confirmation = response === 'accept'
+                ? 'Chấp nhận hồ sơ thuê này? Chủ trọ có thể lập hóa đơn sau khi bạn chấp nhận.'
+                : 'Từ chối lời mời thuê này?';
+            if (!window.confirm(confirmation)) return;
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/tenancies/${encodeURIComponent(id)}/respond`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ response })
+                }));
+                await refreshAfterMutation(result.message);
+            } catch (error) {
+                showPageMessage(error.message, 'danger');
+            }
+        }
+
+        async function endTenancy(id) {
+            if (!window.confirm('Kết thúc kỳ thuê này? Phòng sẽ được chuyển lại trạng thái đang tìm khách.')) return;
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/tenancies/${encodeURIComponent(id)}/end`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                }));
+                await refreshAfterMutation(result.message, true);
+            } catch (error) {
+                showPageMessage(error.message, 'danger');
+            }
+        }
+
+        async function cancelInvite(id) {
+            if (!window.confirm('Hủy lời mời này? Phòng sẽ được mở lại để mời người thuê khác.')) return;
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/tenancies/${encodeURIComponent(id)}/cancel`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                }));
+                await refreshAfterMutation(result.message, true);
+            } catch (error) {
+                showPageMessage(error.message || 'Không thể hủy lời mời.', 'danger');
+            }
+        }
+
+        function showInvoiceForm(tenancyId) {
+            const tenancy = tenancyCache.get(tenancyId);
+            if (!tenancy) return;
+            const container = document.getElementById(`invoice-form-${tenancyId}`);
+            if (!container) return;
+            container.classList.remove('d-none');
+            container.open = true;
+            container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function loadInvoices(tenancy) {
+            const response = await fetch(`${apiUrl}/api/tenancies/${encodeURIComponent(tenancy._id)}/invoices`);
+            const invoices = await readApiResponse(response);
+            return { tenancy, invoices };
+        }
+
+        function createInvoiceForm(tenancy) {
+            const wrapper = document.createElement('details');
+            wrapper.id = `invoice-form-${tenancy._id}`;
+            wrapper.className = 'card rental-card shadow-sm p-3 p-md-4 d-none';
+            const summary = createTextElement('summary', `Lập hóa đơn · ${tenancy.room?.title || 'Phòng thuê'}`, 'fw-semibold text-primary');
+            const form = document.createElement('form');
+            form.className = 'mt-3';
+            const currentPeriod = getLocalDateValue().slice(0, 7);
+            const nextDue = new Date();
+            nextDue.setDate(nextDue.getDate() + 5);
+            const dueValue = getLocalDateValue(nextDue);
+            form.innerHTML = `
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">Kỳ hóa đơn</label>
+                        <input name="period" type="month" class="form-control" value="${currentPeriod}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">Hạn thanh toán</label>
+                        <input name="dueDate" type="date" class="form-control" value="${dueValue}" required>
+                    </div>
+                </div>
+                <div class="invoice-items d-flex flex-column gap-2 mb-2"></div>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill add-invoice-item">Thêm khoản thu</button>
+                    <strong>Tổng: <span class="invoice-total">0</span>đ</strong>
+                </div>
+                <p class="small text-muted">Tối đa 10 khoản; cần đúng một khoản tiền thuê. Tạo hóa đơn sẽ gửi thông báo trong ứng dụng.</p>
+                <div class="small mb-2" role="status" aria-live="polite"></div>
+                <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Tạo hóa đơn & thông báo</button>
+            `;
+            const itemContainer = form.querySelector('.invoice-items');
+            const addItem = (type = 'service', description = '', amount = '') => {
+                const row = document.createElement('div');
+                row.className = 'invoice-item-row';
+                row.innerHTML = `
+                    <select class="form-select form-select-sm item-type" aria-label="Loại khoản thu">
+                        <option value="rent">Tiền thuê</option>
+                        <option value="electricity">Tiền điện</option>
+                        <option value="water">Tiền nước</option>
+                        <option value="service">Phí dịch vụ</option>
+                        <option value="other">Khoản khác</option>
+                    </select>
+                    <input class="form-control form-control-sm item-description" maxlength="120" placeholder="Mô tả khoản thu" aria-label="Mô tả khoản thu" value="${escapeHtml(description)}">
+                    <input class="form-control form-control-sm item-amount" type="number" min="1" max="1000000000" step="1" placeholder="Số tiền" aria-label="Số tiền" value="${amount}">
+                    <button class="btn btn-sm btn-outline-danger remove-invoice-item" type="button" aria-label="Xóa khoản thu">Xóa</button>
+                `;
+                row.querySelector('.item-type').value = type;
+                row.querySelector('.item-amount').addEventListener('input', updateTotal);
+                row.querySelector('.remove-invoice-item').addEventListener('click', () => {
+                    row.remove();
+                    updateTotal();
+                });
+                itemContainer.append(row);
+            };
+            const updateTotal = () => {
+                const total = [...itemContainer.querySelectorAll('.item-amount')]
+                    .reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+                form.querySelector('.invoice-total').textContent = total.toLocaleString('vi-VN');
+            };
+            addItem('rent', 'Tiền thuê phòng', tenancy.monthlyRent);
+            updateTotal();
+            form.querySelector('.add-invoice-item').addEventListener('click', () => {
+                if (itemContainer.children.length >= 10) return;
+                addItem();
+            });
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                submitInvoice(tenancy, form, itemContainer);
+            });
+            wrapper.append(summary, form);
+            return wrapper;
+        }
+
+        async function submitInvoice(tenancy, form, itemContainer) {
+            const feedback = form.querySelector('[role="status"]');
+            const button = form.querySelector('button[type="submit"]');
+            const items = [...itemContainer.children].map((row) => ({
+                type: row.querySelector('.item-type').value,
+                description: row.querySelector('.item-description').value.trim(),
+                amount: Number(row.querySelector('.item-amount').value)
+            }));
+            button.disabled = true;
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/tenancies/${encodeURIComponent(tenancy._id)}/invoices`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        period: form.elements.period.value,
+                        dueDate: form.elements.dueDate.value,
+                        items
+                    })
+                }));
+                feedback.className = 'small mb-2 text-success';
+                feedback.textContent = result.message;
+                await refreshAfterMutation(result.message);
+            } catch (error) {
+                feedback.className = 'small mb-2 text-danger';
+                feedback.textContent = error.message || 'Không thể tạo hóa đơn.';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function createInvoiceCard(invoice, role) {
+            const card = document.createElement('article');
+            card.className = 'card rental-card shadow-sm p-3 p-md-4';
+            const title = createTextElement(
+                'h3',
+                `${invoice.room?.title || 'Phòng thuê'} · ${invoice.period}`,
+                'h6 fw-bold mb-2'
+            );
+            const statusLabels = {
+                pending: 'Chờ thanh toán',
+                payment_reported: 'Người thuê báo đã chuyển · Chờ chủ trọ xác nhận',
+                paid: 'Chủ trọ đã xác nhận đã nhận tiền',
+                cancelled: 'Đã hủy'
+            };
+            const dueDateValue = String(invoice.dueDate || '').slice(0, 10);
+            const isUnpaid = ['pending', 'payment_reported'].includes(invoice.status);
+            const isOverdue = isUnpaid && dueDateValue && dueDateValue < getLocalDateValue();
+            const isDueToday = isUnpaid && dueDateValue === getLocalDateValue();
+            const statusText = isOverdue
+                ? (invoice.status === 'payment_reported' ? 'Đã báo chuyển khoản · quá hạn' : 'Quá hạn · chờ thanh toán')
+                : isDueToday
+                    ? (invoice.status === 'payment_reported' ? 'Đến hạn hôm nay · chờ xác nhận' : 'Đến hạn hôm nay')
+                    : statusLabels[invoice.status] || invoice.status;
+            const statusClass = isOverdue
+                ? 'badge text-bg-danger align-self-start mb-3'
+                : isDueToday
+                    ? 'badge text-bg-warning align-self-start mb-3'
+                    : 'badge text-bg-light border align-self-start mb-3';
+            const status = createTextElement('span', statusText, statusClass);
+            const items = document.createElement('ul');
+            items.className = 'list-group list-group-flush mb-2';
+            invoice.items.forEach((item) => {
+                const row = document.createElement('li');
+                row.className = 'list-group-item px-0 d-flex justify-content-between gap-3';
+                row.append(
+                    createTextElement('span', item.description),
+                    createTextElement('strong', `${Number(item.amount).toLocaleString('vi-VN')}đ`, 'text-nowrap')
+                );
+                items.append(row);
+            });
+            const total = createTextElement('p', `Tổng cộng: ${Number(invoice.totalAmount).toLocaleString('vi-VN')}đ`, 'fw-bold text-primary mb-1');
+            const due = createTextElement('p', `Hạn thanh toán: ${formatDateOnly(invoice.dueDate)} · Nội dung: ${invoice.paymentReference}`, 'small text-muted');
+            card.append(title, status, items, total, due);
+            if (invoice.advanceReminderSentAt) {
+                card.append(createTextElement(
+                    'p',
+                    `Đã gửi nhắc trước hạn: ${formatDateTime(invoice.advanceReminderSentAt)}`,
+                    'small text-muted mb-1'
+                ));
+            }
+            if (invoice.reminderSentAt) {
+                card.append(createTextElement(
+                    'p',
+                    `Đã gửi nhắc đến hạn/quá hạn: ${formatDateTime(invoice.reminderSentAt)}`,
+                    'small text-muted mb-1'
+                ));
+            }
+            if (invoice.status === 'cancelled' && invoice.cancelReason) {
+                card.append(createTextElement('p', `Lý do hủy: ${invoice.cancelReason}`, 'small text-danger mb-0'));
+            }
+            if (invoice.revisionHistory?.length) {
+                card.append(createTextElement(
+                    'p',
+                    `Đã lập lại ${invoice.revisionHistory.length} lần; các phiên bản trước được lưu để đối chiếu.`,
+                    'small text-muted mb-0'
+                ));
+            }
+
+            if ((invoice.qrUrl || invoice.qrError) && ['pending', 'payment_reported'].includes(invoice.status)) {
+                const payInfo = document.createElement('div');
+                payInfo.className = 'd-flex flex-column flex-md-row align-items-center align-items-md-start gap-3 border-top pt-3';
+                const bankInfo = document.createElement('div');
+                bankInfo.className = 'small';
+                bankInfo.append(
+                    createTextElement('p', `Ngân hàng: ${invoice.bankDetails.bankCode}`, 'mb-1'),
+                    createTextElement('p', `Số tài khoản: ${invoice.bankDetails.accountNumber}`, 'mb-1'),
+                    createTextElement('p', `Chủ tài khoản: ${invoice.bankDetails.accountName}`, 'mb-1'),
+                    createTextElement('p', 'QR do dịch vụ VietQR tạo; thông tin tài khoản và số tiền được gửi tới dịch vụ để tạo ảnh. UniMatch không xác minh tài khoản hoặc tiền chuyển.', 'text-warning-emphasis mb-0')
+                );
+                if (invoice.qrUrl) {
+                    const qr = document.createElement('img');
+                    const qrError = createTextElement(
+                        'p',
+                        'Dịch vụ VietQR không tải được ảnh. Hãy kiểm tra kết nối hoặc liên hệ chủ trọ để kiểm tra thông tin ngân hàng.',
+                        'small text-danger border rounded-3 p-3 mb-0'
+                    );
+                    qr.alt = `QR thanh toán hóa đơn ${invoice.period}`;
+                    qr.className = 'invoice-qr border rounded-3';
+                    qr.loading = 'lazy';
+                    qr.addEventListener('error', () => {
+                        qr.hidden = true;
+                        qrError.hidden = false;
+                    });
+                    qrError.hidden = true;
+                    qr.src = invoice.qrUrl;
+                    payInfo.append(qr, qrError);
+                } else {
+                    const guidance = invoice.status === 'pending'
+                        ? 'Chủ trọ cần cập nhật tài khoản nhận tiền, hủy hóa đơn đang chờ này và lập lại để dùng thông tin mới.'
+                        : 'Hóa đơn này lưu thông tin ngân hàng cũ. Hãy liên hệ chủ trọ để xác nhận thông tin chuyển khoản trước khi thanh toán.';
+                    payInfo.append(createTextElement(
+                        'p',
+                        `Không tạo được mã QR: ${invoice.qrError || 'thông tin tài khoản không hợp lệ.'} ${guidance}`,
+                        'small text-danger border rounded-3 p-3 mb-0'
+                    ));
+                }
+                payInfo.append(bankInfo);
+                card.append(payInfo);
+            }
+            if (role === 'tenant' && invoice.status === 'pending') {
+                card.append(createActionButton(
+                    'Tôi đã chuyển khoản',
+                    'btn btn-sm btn-outline-primary rounded-pill mt-3 align-self-start',
+                    () => reportInvoicePayment(invoice._id, invoice.paymentReference)
+                ));
+            }
+            if (role === 'landlord' && ['pending', 'payment_reported'].includes(invoice.status)) {
+                card.append(createActionButton(
+                    'Xác nhận đã nhận tiền',
+                    'btn btn-sm btn-success rounded-pill mt-3 align-self-start',
+                    () => confirmInvoicePayment(invoice._id, invoice.paymentReference)
+                ));
+                card.append(createTextElement('p', 'Chỉ bấm sau khi tự kiểm tra tài khoản ngân hàng đã nhận đủ tiền.', 'small text-muted mt-2 mb-0'));
+            }
+            if (role === 'landlord' && invoice.status === 'pending') {
+                card.append(createActionButton(
+                    'Hủy hóa đơn',
+                    'btn btn-sm btn-outline-danger rounded-pill mt-2 align-self-start',
+                    () => cancelInvoice(invoice._id, invoice.paymentReference)
+                ));
+            }
+            return card;
+        }
+
+        async function reportInvoicePayment(id, paymentReference) {
+            if (!window.confirm('Chỉ báo đã chuyển sau khi bạn thực hiện giao dịch trong ứng dụng ngân hàng. Chủ trọ vẫn cần tự xác nhận tiền vào.')) return;
+            await updateInvoice(id, 'report-payment', { paymentReference });
+        }
+
+        async function confirmInvoicePayment(id, paymentReference) {
+            if (!window.confirm('Bạn đã tự kiểm tra tài khoản ngân hàng và xác nhận đã nhận đủ khoản này?')) return;
+            await updateInvoice(id, 'confirm-payment', { paymentReference });
+        }
+
+        async function cancelInvoice(id, paymentReference) {
+            const reason = window.prompt('Nhập lý do hủy hóa đơn (tối đa 200 ký tự):');
+            if (reason === null) return;
+            if (!reason.trim()) {
+                showPageMessage('Cần nhập lý do hủy hóa đơn.', 'warning');
+                return;
+            }
+            if (!window.confirm('Hủy hóa đơn này? Người thuê sẽ nhận được thông báo.')) return;
+            await updateInvoice(id, 'cancel', { reason: reason.trim(), paymentReference });
+        }
+
+        async function updateInvoice(id, action, body = {}) {
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/rental-invoices/${encodeURIComponent(id)}/${action}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                }));
+                await refreshAfterMutation(result.message);
+            } catch (error) {
+                showPageMessage(error.message || 'Không thể cập nhật hóa đơn.', 'danger');
+            }
+        }
+
+        document.getElementById('bank-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = document.getElementById('bank-save-button');
+            button.disabled = true;
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/account/bank-details`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        bankCode: document.getElementById('bank-code').value,
+                        accountNumber: document.getElementById('bank-account-number').value,
+                        accountName: document.getElementById('bank-account-name').value
+                    })
+                }));
+                setInlineFeedback('bank-feedback', result.message);
+            } catch (error) {
+                setInlineFeedback('bank-feedback', error.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        document.getElementById('invite-room').addEventListener('change', (event) => {
+            if (event.target.value) {
+                const optionText = event.target.selectedOptions[0].textContent;
+                const digits = optionText.split('·').pop().replace(/\D/g, '');
+                if (digits && !document.getElementById('invite-rent').value) {
+                    document.getElementById('invite-rent').value = Number(digits);
+                }
+            }
+        });
+
+        document.getElementById('tenancy-invite-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = document.getElementById('invite-submit');
+            button.disabled = true;
+            try {
+                const result = await readApiResponse(await fetch(`${apiUrl}/api/tenancies`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        roomId: document.getElementById('invite-room').value,
+                        tenantEmail: document.getElementById('invite-tenant-email').value.trim(),
+                        monthlyRent: Number(document.getElementById('invite-rent').value),
+                        startDate: document.getElementById('invite-start-date').value
+                    })
+                }));
+                setInlineFeedback('invite-feedback', result.message);
+                event.target.reset();
+                dateInput.value = getLocalDateValue();
+                await refreshAfterMutation(result.message, true);
+            } catch (error) {
+                setInlineFeedback('invite-feedback', error.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        const dateInput = document.getElementById('invite-start-date');
+        dateInput.value = getLocalDateValue();
+
+        function getLocalDateValue(date = new Date()) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateOnly(value) {
+            const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+            if (!match) return 'Ngày không hợp lệ';
+            const [, year, month, day] = match;
+            const date = new Date(Number(year), Number(month) - 1, Number(day));
+            if (date.getFullYear() !== Number(year) ||
+                date.getMonth() !== Number(month) - 1 ||
+                date.getDate() !== Number(day)) {
+                return 'Ngày không hợp lệ';
+            }
+            return date.toLocaleDateString('vi-VN');
+        }
+    </script>
+</body>
+
+</html>

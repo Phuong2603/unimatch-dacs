@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Quản lý tin đăng & Công cụ Chủ trọ - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .post-card {
+            transition: all 0.25s ease;
+            border: 1px solid #e2e8f0 !important;
+        }
+
+        /* Chỉ làm mờ hình ảnh khi phòng đã ẩn/đã thuê, giữ nguyên độ nét cho các nút công cụ */
+        .post-inactive .post-preview-area {
+            opacity: 0.6;
+            filter: grayscale(55%);
+            transition: opacity 0.3s ease, filter 0.3s ease;
+        }
+
+        .post-inactive {
+            background-color: #f8fafc;
+            border: 1px dashed #cbd5e1 !important;
+        }
+
+        /* Chống rớt dòng tuyệt đối cho mọi nút bấm trên thẻ */
+        .action-btn {
+            font-size: 0.78rem;
+            padding: 0.42rem 0.6rem;
+            min-width: 0;
+            min-height: 42px;
+            line-height: 1.25;
+            white-space: normal !important;
+            text-align: center;
+        }
+
+        .landlord-tool-bar .d-flex {
+            flex-wrap: wrap;
+        }
+
+        .landlord-tool-bar .action-btn {
+            flex: 1 1 30%;
+        }
+
+        .landlord-tool-bar {
+            background-color: #f8fafc;
+            border-radius: 12px;
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4" style="max-width: 1060px; min-height: 100vh;">
+        <!-- Header -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <h3 class="fw-bold text-dark mb-0"> Quản lý tin đăng & Phân hệ Chủ trọ</h3>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1 fw-bold"
+                        style="font-size: 0.7rem;">B2B Landlord</span>
+                </div>
+                <p class="text-muted small mb-0">Quản lý tin, hồ sơ thuê đã được người thuê chấp nhận và hóa đơn thanh
+                    toán chuyển khoản thủ công.</p>
+            </div>
+            <button class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm text-nowrap"
+                onclick="window.location.href='post_room.html'">
+                + Đăng tin mới
+            </button>
+            <a class="btn btn-outline-primary rounded-pill px-4 py-2 fw-bold shadow-sm text-nowrap" href="rentals.html">
+                Thuê & hóa đơn
+            </a>
+        </div>
+
+        <!-- THANH THỐNG KÊ NHANH CHO CHỦ TRỌ -->
+        <div class="row g-3 mb-4" id="landlord-stats-bar">
+            <div class="col-6 col-md-3">
+                <div class="bg-white p-3 rounded-4 shadow-sm border text-center">
+                    <div class="text-muted small fw-medium">Tổng phòng đăng</div>
+                    <div class="fs-4 fw-bold text-dark mt-1" id="stat-total">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="bg-white p-3 rounded-4 shadow-sm border text-center">
+                    <div class="text-success small fw-medium"> Đang tìm khách</div>
+                    <div class="fs-4 fw-bold text-success mt-1" id="stat-active">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="bg-white p-3 rounded-4 shadow-sm border text-center">
+                    <div class="text-primary small fw-medium"> Đã chốt thuê</div>
+                    <div class="fs-4 fw-bold text-primary mt-1" id="stat-rented">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="bg-white p-3 rounded-4 shadow-sm border text-center">
+                    <div class="text-secondary small fw-medium"> Đang tạm ẩn</div>
+                    <div class="fs-4 fw-bold text-secondary mt-1" id="stat-hidden">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MENU CHUYỂN TAB -->
+        <div class="row mb-4">
+            <div class="col-lg-6">
+                <ul class="nav nav-pills nav-fill bg-white p-1 rounded-pill shadow-sm border">
+                    <li class="nav-item">
+                        <button class="nav-link active w-100 fw-bold rounded-pill" id="btn-tab-rooms"
+                            onclick="switchMyTab('rooms')"> Phòng Cho Thuê</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link w-100 fw-bold text-dark btn-light rounded-pill" id="btn-tab-mates"
+                            onclick="switchMyTab('mates')"> Hồ Sơ Ghép Trọ</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- TAB 1: PHÒNG TRỌ -->
+        <div id="my-rooms-section" style="display: block; animation: fadeIn 0.4s;">
+            <div class="row g-4" id="my-posts-container">
+                <!-- Dữ liệu bài đăng sẽ tự nạp vào đây -->
+            </div>
+            <div id="empty-posts-state" class="text-center py-5 d-none bg-white rounded-4 shadow-sm mt-3 border">
+                <div class="fs-1 mb-3"></div>
+                <h5 class="fw-bold text-dark">Bạn chưa đăng bài phòng trọ nào</h5>
+                <p class="text-muted small">Hãy chia sẻ thông tin phòng để các bạn sinh viên NTTU tìm đến bạn nhé.</p>
+                <button class="btn btn-primary rounded-pill px-4 fw-bold mt-2"
+                    onclick="window.location.href='post_room.html'">Đăng tin ngay</button>
+            </div>
+        </div>
+
+        <!-- TAB 2: NGƯỜI GHÉP -->
+        <div id="my-mates-section" style="display: none; animation: fadeIn 0.4s;">
+            <div class="row g-4" id="my-mates-container">
+                <!-- Dữ liệu hồ sơ ghép đổ vào đây -->
+            </div>
+            <div id="empty-mates-state" class="text-center py-5 d-none bg-white rounded-4 shadow-sm mt-3 border">
+                <div class="fs-1 mb-3"></div>
+                <h5 class="fw-bold text-dark">Bạn chưa tạo hồ sơ tìm bạn ghép</h5>
+                <button class="btn btn-success rounded-pill px-4 fw-bold mt-2"
+                    onclick="window.location.href='post_room.html'">Tạo hồ sơ ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 1: CHỈNH SỬA CHI TIẾT TIN ĐĂNG ================= -->
+    <div class="modal fade" id="editRoomModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-bottom px-4 pt-4">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark"> Chỉnh sửa chi tiết tin đăng</h5>
+                        <p class="text-muted small mb-0">Cập nhật lại giá cả, tiện ích và nội dung mô tả phòng.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body px-4 py-3">
+                    <input type="hidden" id="edit-id">
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Tiêu đề bài đăng <span
+                                class="text-danger">*</span></label>
+                        <input type="text" id="edit-title" class="form-control py-2">
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-bold text-secondary">Giá thuê hiển thị <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" id="edit-price" class="form-control py-2"
+                                placeholder="VD: 3.500.000đ hoặc 3500000">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-bold text-secondary">Diện tích phòng</label>
+                            <input type="text" id="edit-area" class="form-control py-2" placeholder="VD: 25 m²">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Địa chỉ phòng trọ <span
+                                class="text-danger">*</span></label>
+                        <input type="text" id="edit-address" class="form-control py-2">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Danh sách tiện ích (cách nhau bằng dấu
+                            phẩy)</label>
+                        <input type="text" id="edit-utilities" class="form-control py-2"
+                            placeholder="VD:  Điều hòa,  Để xe,  Wifi,  Tủ lạnh riêng">
+                        <small class="text-muted" style="font-size: 0.72rem;">Các tiện ích sẽ tự động tách thành từng
+                            nhãn nhỏ trên bài viết.</small>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-secondary">Mô tả chi tiết phòng trọ</label>
+                        <textarea id="edit-desc" class="form-control" rows="4"
+                            placeholder="Mô tả về giờ giấc, điện nước, nội thất..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-medium"
+                        data-bs-dismiss="modal">Hủy bỏ</button>
+                    <button type="button" id="btn-save-edit" class="btn btn-primary fw-bold rounded-pill px-4 shadow-sm"
+                        onclick="saveEdit()">
+                        Lưu thay đổi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script hệ thống -->
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let myRoomsCache = [];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                document.querySelector('.container').innerHTML = `
+                    <div class="d-flex justify-content-center align-items-center" style="min-height: 55vh;">
+                        <div class="text-center bg-white p-5 rounded-4 shadow-sm border" style="max-width: 450px; width: 100%;">
+                            <h4 class="fw-bold text-dark mb-3">Yêu cầu đăng nhập</h4>
+                            <p class="text-muted mb-4 px-2">Bạn cần đăng nhập tài khoản để quản lý các bài đăng của mình.</p>
+                            <button class="btn btn-primary fw-bold rounded-pill w-100 py-2" onclick="window.location.href='login.html'">Chuyển đến trang Đăng nhập</button>
+                        </div>
+                    </div>`;
+                return;
+            }
+            let roles = ['student'];
+            try {
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                if (Array.isArray(user.roles)) roles = user.roles;
+            } catch (error) {
+                console.error('Không thể tải vai trò tài khoản:', error);
+            }
+            const canManageRooms = roles.includes('landlord');
+            const canManageMates = roles.includes('student');
+            if (canManageRooms) {
+                loadMyPosts();
+            } else {
+                document.getElementById('landlord-stats-bar').classList.add('d-none');
+                document.getElementById('btn-tab-rooms').closest('li').classList.add('d-none');
+            }
+            if (canManageMates) {
+                loadMyMates();
+            } else {
+                document.getElementById('btn-tab-mates').closest('li').classList.add('d-none');
+            }
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('tab') === 'mates' && canManageMates) {
+                switchMyTab('mates');
+            } else if (canManageRooms) {
+                switchMyTab('rooms');
+            } else {
+                switchMyTab('mates');
+            }
+        });
+
+        function switchMyTab(tab) {
+            const btnRooms = document.getElementById('btn-tab-rooms');
+            const btnMates = document.getElementById('btn-tab-mates');
+            const secRooms = document.getElementById('my-rooms-section');
+            const secMates = document.getElementById('my-mates-section');
+
+            if (tab === 'rooms') {
+                secRooms.style.display = 'block'; secMates.style.display = 'none';
+                btnRooms.className = 'nav-link active w-100 fw-bold rounded-pill';
+                btnMates.className = 'nav-link w-100 fw-bold text-dark btn-light rounded-pill';
+            } else {
+                secRooms.style.display = 'none'; secMates.style.display = 'block';
+                btnMates.className = 'nav-link active w-100 fw-bold rounded-pill';
+                btnRooms.className = 'nav-link w-100 fw-bold text-dark btn-light rounded-pill';
+            }
+        }
+
+        function updateStatsBar() {
+            const total = myRoomsCache.length;
+            const rented = myRoomsCache.filter(p => p.status === 'rented').length;
+            const hidden = myRoomsCache.filter(p => p.status === 'hidden').length;
+            const active = Math.max(0, total - rented - hidden);
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-active').innerText = active;
+            document.getElementById('stat-rented').innerText = rented;
+            document.getElementById('stat-hidden').innerText = hidden;
+        }
+
+        function getStatusUI(status) {
+            if (status === 'rented') {
+                return {
+                    badgeClass: 'bg-primary',
+                    badgeText: ' Đã chốt cho thuê (Đã ẩn khỏi Khám phá)',
+                    toggleBtnText: ' Mở tìm khách lại',
+                    toggleBtnClass: 'btn-success text-white',
+                    cardOpacityClass: 'post-inactive'
+                };
+            }
+            if (status === 'hidden') {
+                return {
+                    badgeClass: 'bg-secondary',
+                    badgeText: ' Đã tạm ẩn khỏi Khám phá',
+                    toggleBtnText: ' Hiện tin lại',
+                    toggleBtnClass: 'btn-warning text-dark',
+                    cardOpacityClass: 'post-inactive'
+                };
+            }
+            return {
+                badgeClass: 'bg-success',
+                badgeText: ' Đang hiển thị',
+                toggleBtnText: ' Ẩn tin',
+                toggleBtnClass: 'btn-outline-warning text-dark',
+                cardOpacityClass: ''
+            };
+        }
+
+        // TẢI BÀI ĐĂNG PHÒNG TRỌ
+        function loadMyPosts() {
+            const container = document.getElementById('my-posts-container');
+            const emptyState = document.getElementById('empty-posts-state');
+
+            emptyState.classList.add('d-none');
+            container.innerHTML = `
+                <div class="col-12 text-center my-5">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <p class="text-muted mt-2 fw-medium small">Đang tải bài đăng của bạn...</p>
+                </div>`;
+
+            fetch('http://localhost:3000/api/users/my-rooms', {
+                headers: {}
+            })
+                .then(res => res.json())
+                .then(posts => {
+                    container.innerHTML = '';
+                    myRoomsCache = Array.isArray(posts) ? posts : [];
+
+                    updateStatsBar();
+
+                    if (myRoomsCache.length === 0) {
+                        emptyState.classList.remove('d-none');
+                        return;
+                    }
+
+                    myRoomsCache.forEach(post => {
+                        const ui = getStatusUI(post.status);
+                        const utilitiesArray = Array.isArray(post.utilities) ? post.utilities : (post.utilities ? post.utilities.split(',') : []);
+                        const utilitiesHtml = utilitiesArray.map(u => `<span class="badge bg-light text-dark border">${escapeHtml(u.trim())}</span>`).join(' ');
+                        const fallbackImage = 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800';
+                        const postImage = typeof post.image === 'string'
+                            && /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\//.test(post.image)
+                            ? post.image
+                            : fallbackImage;
+
+                        const postHTML = `
+                    <div class="col-12 col-md-6" id="post-${post._id}">
+                        <div class="card listing-card shadow-sm h-100 post-card ${ui.cardOpacityClass} rounded-4 overflow-hidden d-flex flex-column">
+                            
+                            <!-- KHU VỰC THÔNG TIN BÀI -->
+                            <div class="post-preview-area">
+                                <div class="position-relative">
+                                    <img src="${escapeHtml(postImage)}" class="w-100" style="height: 195px; object-fit: cover;" alt="Phòng trọ">
+                                    <span id="status-badge-${post._id}" class="position-absolute top-0 start-0 m-2 badge ${ui.badgeClass} text-white px-3 py-2 rounded-pill fw-medium shadow-sm">
+                                        ${ui.badgeText}
+                                    </span>
+                                </div>
+                                <div class="p-3 pb-2">
+                                    <h6 class="fw-bold text-dark mb-1 text-truncate">${escapeHtml(post.title)}</h6>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <h5 class="fw-bold text-primary mb-0">${escapeHtml(post.price)}</h5>
+                                        <small class="text-muted">${escapeHtml(post.area || '25 m²')}</small>
+                                    </div>
+                                    <p class="text-muted small mb-2 text-truncate">${escapeHtml(post.address)}</p>
+                                    <div class="d-flex gap-1 mb-2 flex-wrap">${utilitiesHtml}</div>
+                                </div>
+                            </div>
+                            
+                            <!-- KHU VỰC CÔNG CỤ CHỦ TRỌ & QUẢN LÝ -->
+                            <div class="p-3 pt-1 mt-auto">
+                                <!-- Hàng 1: Bộ 3 công cụ Chủ trọ B2B -->
+                                <div class="landlord-tool-bar mb-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1 px-1">
+                                        <small class="fw-bold text-secondary" style="font-size: 0.7rem;"> CÔNG CỤ VẬN HÀNH CHỦ TRỌ:</small>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button class="btn btn-outline-secondary flex-grow-1 fw-bold rounded-pill action-btn" disabled>
+                                            Đẩy tin chưa khả dụng
+                                        </button>
+                                        <button class="btn btn-outline-primary flex-grow-1 fw-bold rounded-pill action-btn" onclick="openTenancyPage('${post._id}')">
+                                            Thuê & hóa đơn
+                                        </button>
+                                        <button class="btn btn-outline-dark flex-grow-1 fw-bold rounded-pill action-btn" onclick="openTenancyPage('${post._id}')">
+                                            Người thuê
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Hàng 2: Thao tác Sửa / Ẩn / Xóa -->
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-outline-secondary flex-grow-1 fw-bold rounded-pill action-btn" onclick="openEditModal('${post._id}')">
+                                         Sửa tin
+                                    </button>
+                                    <button id="toggle-btn-${post._id}" class="btn ${ui.toggleBtnClass} flex-grow-1 fw-bold rounded-pill action-btn" onclick="togglePostVisibility('${post._id}')" ${post.activeTenancy ? 'disabled' : ''}>
+                                        ${post.activeTenancy ? 'Đang có người thuê' : ui.toggleBtnText}
+                                    </button>
+                                    <button class="btn btn-outline-danger flex-grow-1 fw-bold rounded-pill action-btn" onclick="deletePost('${post._id}')">
+                                         Xóa
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>`;
+                        container.innerHTML += postHTML;
+                    });
+                })
+                .catch(error => {
+                    container.innerHTML = `<div class="col-12 text-center text-danger my-4">Không thể kết nối máy chủ để tải bài đăng.</div>`;
+                });
+        }
+
+        function openTenancyPage(postId) {
+            window.location.href = `rentals.html?roomId=${encodeURIComponent(postId)}`;
+        }
+
+        // TẢI HỒ SƠ GHÉP TRỌ
+        function loadMyMates() {
+            const container = document.getElementById('my-mates-container');
+            const emptyState = document.getElementById('empty-mates-state');
+
+            emptyState.classList.add('d-none');
+            fetch('http://localhost:3000/api/users/my-mates', {
+                headers: {}
+            })
+                .then(res => res.json())
+                .then(mates => {
+                    container.innerHTML = '';
+                    if (!mates || mates.length === 0) {
+                        emptyState.classList.remove('d-none');
+                        return;
+                    }
+                    mates.forEach(mate => {
+    let traitsHtml = (mate.traits || []).map(t => `<span class="badge bg-light text-dark border">${escapeHtml(t)}</span>`).join(' ');
+    const avatarFallback = (mate.name || 'U').trim().substring(0, 2).toUpperCase();
+    const avatarColor = /^bg-[a-z]+$/.test(mate.avatarColor || '') ? mate.avatarColor : 'bg-primary';
+    const mateHTML = `
+<div class="col-12 col-md-6" id="mate-${escapeHtml(mate._id)}">
+    <div class="card shadow-sm h-100 p-4 border-0 rounded-4">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="rounded-circle ${avatarColor} text-white d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm" style="width: 55px; height: 55px;">
+                ${escapeHtml(mate.avatarText || avatarFallback)}
+            </div>
+            <div>
+                <h6 class="fw-bold mb-1 text-dark">${escapeHtml(mate.name)} <span class="badge bg-success-subtle text-success ms-1">Hồ sơ của bạn</span></h6>
+                <p class="text-muted small mb-0">${escapeHtml(mate.major)}</p>
+            </div>
+        </div>
+        <div class="bg-light p-3 rounded-3 small text-secondary mb-3 border">${escapeHtml(mate.bio || 'Chưa cập nhật mô tả.')}</div>
+        <div class="d-flex flex-wrap gap-2 mb-4">${traitsHtml}</div>
+        <div class="mt-auto d-flex pt-3 border-top">
+            <button class="btn btn-outline-danger w-100 py-2 fw-bold rounded-pill" onclick="deleteMate('${escapeHtml(mate._id)}')"> Gỡ hồ sơ</button>
+        </div>
+    </div>
+</div>`;
+    container.innerHTML += mateHTML;
+});
+                })
+                .catch(() => { });
+        }
+
+        // =======================================================
+        // XỬ LÝ ẨN / HIỆN / MỞ LẠI BÀI ĐĂNG
+        // =======================================================
+        function togglePostVisibility(postId) {
+            const postObj = myRoomsCache.find(p => p._id === postId);
+            if (!postObj) return;
+            if (postObj.activeTenancy) {
+                alert('Phòng đang có hồ sơ thuê. Hãy kết thúc kỳ thuê trong mục Thuê & hóa đơn trước khi ẩn hoặc mở lại tin.');
+                window.location.href = `rentals.html?roomId=${encodeURIComponent(postId)}`;
+                return;
+            }
+
+            const isInactive = (postObj.status === 'hidden' || postObj.status === 'rented');
+            const newStatus = isInactive ? 'active' : 'hidden';
+
+            const toggleBtn = document.getElementById(`toggle-btn-${postId}`);
+            const badge = document.getElementById(`status-badge-${postId}`);
+            const card = document.getElementById(`post-${postId}`).querySelector('.card');
+
+            toggleBtn.disabled = true;
+            toggleBtn.innerHTML = ' Đang lưu...';
+
+            fetch(`http://localhost:3000/api/rooms/${postId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ status: newStatus })
+            })
+                .then(async res => {
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Không thể cập nhật trạng thái bài đăng.');
+                    return data;
+                })
+                .then(data => {
+                    toggleBtn.disabled = false;
+                    postObj.status = newStatus;
+                    updateStatsBar();
+
+                    const ui = getStatusUI(newStatus);
+                    if (ui.cardOpacityClass) {
+                        card.classList.add('post-inactive');
+                    } else {
+                        card.classList.remove('post-inactive');
+                    }
+                    badge.className = `position-absolute top-0 start-0 m-2 badge ${ui.badgeClass} text-white px-3 py-2 rounded-pill fw-medium shadow-sm`;
+                    badge.innerHTML = ui.badgeText;
+                    toggleBtn.className = `btn ${ui.toggleBtnClass} flex-grow-1 fw-bold rounded-pill action-btn`;
+                    toggleBtn.innerHTML = ui.toggleBtnText;
+                })
+                .catch(err => {
+                    alert(err.message);
+                    toggleBtn.disabled = false;
+                    const ui = getStatusUI(postObj.status);
+                    toggleBtn.innerHTML = ui.toggleBtnText;
+                });
+        }
+
+        // =======================================================
+        // XỬ LÝ MỞ VÀ LƯU MODAL CHỈNH SỬA TOÀN DIỆN
+        // =======================================================
+        function openEditModal(postId) {
+            const post = myRoomsCache.find(p => p._id === postId);
+            if (!post) return;
+
+            document.getElementById('edit-id').value = post._id;
+            document.getElementById('edit-title').value = post.title || '';
+            document.getElementById('edit-price').value = post.price || '';
+            document.getElementById('edit-area').value = post.area || '';
+            document.getElementById('edit-address').value = (post.address || '').replace(/^\s*/, '');
+            document.getElementById('edit-desc').value = post.description || '';
+
+            let utilsString = '';
+            if (Array.isArray(post.utilities)) {
+                utilsString = post.utilities.join(', ');
+            } else if (post.utilities) {
+                utilsString = post.utilities;
+            }
+            document.getElementById('edit-utilities').value = utilsString;
+
+            new bootstrap.Modal(document.getElementById('editRoomModal')).show();
+        }
+
+        function saveEdit() {
+            const roomId = document.getElementById('edit-id').value;
+            const btnSave = document.getElementById('btn-save-edit');
+
+            const title = document.getElementById('edit-title').value.trim();
+            const price = document.getElementById('edit-price').value.trim();
+            const address = document.getElementById('edit-address').value.trim();
+            const area = document.getElementById('edit-area').value.trim();
+            const description = document.getElementById('edit-desc').value.trim();
+            const rawUtilities = document.getElementById('edit-utilities').value.trim();
+
+            if (!title || !price || !address) {
+                return alert(" Vui lòng điền đủ Tiêu đề, Giá thuê và Địa chỉ!");
+            }
+
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Đang lưu...';
+
+            const utilitiesArray = rawUtilities.split(',').map(s => s.trim()).filter(Boolean);
+
+            const updatedData = {
+                title: title,
+                price: price.includes('đ') ? price : new Intl.NumberFormat('vi-VN').format(price) + 'đ',
+                address: address.startsWith('') ? address : ' ' + address,
+                area: area,
+                description: description,
+                utilities: utilitiesArray
+            };
+
+            fetch(`http://localhost:3000/api/rooms/${roomId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(updatedData)
+            })
+                .then(async res => {
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Lỗi cập nhật');
+                    alert(" Đã cập nhật bài đăng thành công!");
+                    location.reload();
+                })
+                .catch(err => {
+                    alert(" Lỗi: " + err.message);
+                    btnSave.disabled = false;
+                    btnSave.innerHTML = ' Lưu thay đổi';
+                });
+        }
+
+        // XÓA PHÒNG
+        function deletePost(postId) {
+            if (!confirm(" Bạn có chắc chắn muốn xóa bài đăng phòng này vĩnh viễn không?")) return;
+            fetch(`http://localhost:3000/api/rooms/${postId}`, {
+                method: 'DELETE'
+            })
+                .then(async res => {
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Không thể xóa bài đăng.');
+                    const el = document.getElementById(`post-${postId}`);
+                    if (el) el.remove();
+                    myRoomsCache = myRoomsCache.filter(p => p._id !== postId);
+                    updateStatsBar();
+                    if (myRoomsCache.length === 0) {
+                        document.getElementById('empty-posts-state').classList.remove('d-none');
+                    }
+                })
+                .catch(err => alert(err.message || " Lỗi kết nối khi xóa!"));
+        }
+
+        // XÓA HỒ SƠ GHÉP
+        function deleteMate(id) {
+            if (!confirm(" Bạn có chắc chắn muốn gỡ hồ sơ ghép này không?")) return;
+            fetch(`http://localhost:3000/api/mates/${id}`, {
+                method: 'DELETE'
+            })
+                .then(async res => {
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Không thể gỡ hồ sơ.');
+                    const el = document.getElementById(`mate-${id}`);
+                    if (el) el.remove();
+                    if (document.getElementById('my-mates-container').children.length === 0) {
+                        document.getElementById('empty-mates-state').classList.remove('d-none');
+                    }
+                })
+                .catch(err => alert(err.message || " Lỗi kết nối khi xóa!"));
+        }
+    </script>
+
+    <div id="footer-placeholder"></div>
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(data => document.getElementById('footer-placeholder').innerHTML = data)
+            .catch(() => { });
+    </script>
+</body>
+
+</html>

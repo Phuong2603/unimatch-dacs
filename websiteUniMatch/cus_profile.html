@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Hồ sơ người ở ghép - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .cover-photo {
+            height: 200px;
+            background-image: url('https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border: 5px solid #fff;
+            margin-top: -60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .habit-item {
+            background: #f8f9fa;
+            border-radius: 14px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.2s ease;
+            border: 1px solid #eef2f6;
+        }
+
+        .habit-item:hover {
+            background: #f0f5ff;
+            border-color: #b6d4fe;
+            transform: translateY(-2px);
+        }
+
+        .habit-icon {
+            font-size: 1.8rem;
+        }
+
+        .my-trait-pill {
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+
+        .my-trait-pill:hover {
+            transform: scale(1.04);
+        }
+
+        .score-circle {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            box-shadow: 0 6px 18px rgba(13, 110, 253, 0.18);
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+    <!-- Thanh điều hướng lùi về đúng Tab Tìm Người Ghép -->
+    <div class="bg-white shadow-sm sticky-top">
+        <div class="container py-3 d-flex justify-content-between align-items-center" style="max-width: 850px;">
+            <a href="dashboard.html?tab=mates"
+                class="text-decoration-none text-dark fw-bold d-flex align-items-center gap-2">
+                <span class="fs-5">←</span> Quay lại Tìm người ghép
+            </a>
+            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2 fw-bold">
+                Hồ sơ người ở ghép
+            </span>
+        </div>
+    </div>
+
+    <div class="container py-4" style="max-width: 850px;">
+
+        <!-- TRẠNG THÁI LOADING -->
+        <div id="loading-spinner" class="text-center my-5">
+            <div class="spinner-border text-primary mb-2" role="status"></div>
+            <h5 class="text-muted">Đang phân tích dữ liệu tương thích...</h5>
+        </div>
+
+        <!-- KHUNG NỘI DUNG CHÍNH -->
+        <div id="profile-content" style="display: none; animation: fadeIn 0.4s;">
+
+            <!-- THẺ 1: HEADER & GIỚI THIỆU CHUNG -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 position-relative">
+                <span id="mate-match" class="badge bg-danger position-absolute z-3 m-3 px-3 py-2 rounded-pill shadow"
+                    style="top: 0; right: 0; font-size: 0.88rem;">
+                    Đang tính toán...
+                </span>
+
+                <div class="cover-photo"></div>
+
+                <div class="card-body px-4 px-md-5 pb-4 text-center">
+                    <div id="mate-avatar"
+                        class="profile-avatar rounded-circle mx-auto shadow-sm position-relative z-2 bg-primary text-white">
+                        --
+                    </div>
+
+                    <h3 id="mate-name" class="fw-bold mt-3 mb-1">Đang tải tên...</h3>
+                    <p id="mate-major" class="text-primary fw-medium mb-3 small">Đang tải ngành học...</p>
+
+                    <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
+                        <span
+                            class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2 rounded-pill fw-bold">
+                            Hồ sơ do thành viên cung cấp
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-3">Email trường .edu.vn chỉ được gắn nhãn xác thực demo theo định
+                        dạng; tình trạng sinh viên và danh tính chưa được xác minh thật. Hãy trao đổi và tìm hiểu trực
+                        tiếp trước khi quyết định ở ghép.</p>
+
+                    <div class="bg-light p-4 rounded-4 text-start position-relative border">
+                        <span class="text-primary fs-2 position-absolute opacity-50"
+                            style="top: 4px; left: 14px;">“</span>
+                        <p id="mate-bio" class="text-secondary mb-0 fw-medium fst-italic"
+                            style="line-height: 1.7; padding-left: 22px;">
+                            Đang tải giới thiệu...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THẺ 2: ĐỐI CHIẾU LỐI SỐNG THAM KHẢO -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4 p-4 p-md-5">
+                <div
+                    class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 pb-3 border-bottom">
+                    <div>
+                        <span class="badge bg-primary-subtle text-primary mb-2 px-3 py-1 rounded-pill fw-bold">GỢI Ý
+                            THEO LỐI SỐNG</span>
+                        <h5 class="fw-bold mb-1 text-dark">Mức độ tương đồng về thói quen</h5>
+                        <p class="text-muted small mb-0">Ước tính từ thông tin thành viên tự khai; dùng để tham khảo khi
+                            trò chuyện, không bảo đảm mức độ phù hợp.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 bg-light p-3 rounded-4 border">
+                        <div id="dynamic-score-circle" class="score-circle bg-primary text-white">
+                            <span id="dynamic-score-number" class="fs-4">--%</span>
+                            <small style="font-size: 0.65rem; font-weight: 600;">TƯƠNG ĐỒNG</small>
+                        </div>
+                        <div>
+                            <div id="dynamic-score-label" class="fw-bold text-dark">Rất tương thích</div>
+                            <small id="dynamic-score-sub" class="text-muted d-block" style="max-width: 180px;">Hợp nhau
+                                ở các tiêu chí quan trọng nhất</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bộ chọn nhanh thói quen của bạn để test trực tiếp -->
+                <div class="bg-light p-3 rounded-4 border mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-dark">Thói quen của bạn (chọn để cập nhật kết quả):</span>
+                        <small class="text-primary fw-medium">Tự động lưu</small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2" id="my-traits-selector">
+                        <!-- Các nút bật/tắt thói quen của người đang xem -->
+                    </div>
+                </div>
+
+                <!-- Các thanh Progress Bar so sánh từng tiêu chí -->
+                <div class="row g-3" id="compatibility-bars-container">
+                    <!-- Được vẽ tự động bằng JS -->
+                </div>
+            </div>
+
+            <!-- THẺ 3: CHI TIẾT LỐI SỐNG CỦA ĐỐI PHƯƠNG -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4 p-4 p-md-5">
+                <h5 class="fw-bold mb-1"> Đặc điểm & Thói quen của <span id="mate-short-name">bạn ghép</span></h5>
+                <p class="text-muted small mb-4">Dữ liệu trích xuất từ hồ sơ đăng ký ghép trọ trên UniMatch.</p>
+
+                <div class="row g-3" id="mate-traits-container">
+                    <!-- THÓI QUEN ĐƯỢC BƠM TỰ ĐỘNG VÀO ĐÂY -->
+                </div>
+            </div>
+
+            <!-- NÚT KÊU GỌI HÀNH ĐỘNG -->
+            <div class="text-center mb-5">
+                <button id="mate-btn-chat" class="btn btn-primary btn-lg px-5 py-3 fw-bold rounded-pill shadow">
+                    <svg class="me-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path
+                            d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-4.5a2.5 2.5 0 0 1-1-2z" />
+                        <path d="M8 8h8M8 12h5" />
+                    </svg>
+                    Bắt đầu trò chuyện & Xin ở ghép
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="footer-placeholder"></div>
+    <script>
+        fetch('footer.html').then(res => res.text()).then(data => document.getElementById('footer-placeholder').innerHTML = data).catch(() => { });
+    </script>
+
+    <!-- KẾT NỐI API VÀ THUẬT TOÁN TÍNH ĐIỂM TƯƠNG THÍCH -->
+    <script>
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        // Từ điển đầy đủ các thói quen sinh viên
+        const traitDictionary = {
+            "Thức khuya": { icon: "", title: "Giờ giấc sinh hoạt", desc: "Cú đêm (Thường thức sau 23h30)", category: "sleep" },
+            "Ngủ muộn": { icon: "", title: "Giờ giấc sinh hoạt", desc: "Cú đêm (Thường thức học bài/làm việc khuya)", category: "sleep" },
+            "Dậy sớm": { icon: "", title: "Giờ giấc sinh hoạt", desc: "Ngủ sớm dậy sớm, sinh hoạt điều độ", category: "sleep" },
+            "Gọn gàng": { icon: "", title: "Tiêu chuẩn vệ sinh", desc: "Kỹ tính, luôn giữ phòng ốc sạch sẽ", category: "clean" },
+            "Sạch sẽ": { icon: "", title: "Tiêu chuẩn vệ sinh", desc: "Dọn dẹp định kỳ, phân chia lịch trực rõ ràng", category: "clean" },
+            "Nấu ăn": { icon: "", title: "Thói quen ăn uống", desc: "Thích tự nấu ăn tại phòng, tiết kiệm chi phí", category: "food" },
+            "Yên tĩnh": { icon: "", title: "Không gian chung", desc: "Cần sự riêng tư, hạn chế tụ tập ồn ào", category: "noise" },
+            "Hòa đồng": { icon: "", title: "Tính cách giao tiếp", desc: "Thân thiện, dễ gần, sẵn sàng hỗ trợ bạn cùng phòng", category: "noise" },
+            "Không pet": { icon: "", title: "Thú cưng", desc: "Ưu tiên phòng không nuôi chó/mèo để tránh dị ứng", category: "pet" },
+            "Yêu thú cưng": { icon: "", title: "Thú cưng", desc: "Thân thiện với thú cưng (chó/mèo sạch sẽ)", category: "pet" },
+            "Không hút thuốc": { icon: "", title: "Môi trường sống", desc: "Cả hai hồ sơ cho biết không hút thuốc", category: "smoke" }
+        };
+
+        // Danh sách các thói quen mẫu để người dùng bật/tắt so sánh trực tiếp
+        const availableUserTraits = [
+            "Ngủ muộn", "Dậy sớm", "Gọn gàng", "Nấu ăn", "Yên tĩnh", "Không pet", "Không hút thuốc"
+        ];
+
+        let currentMateData = null;
+        let mySelectedTraits = JSON.parse(localStorage.getItem('unimatch_my_habits') || '["Ngủ muộn", "Gọn gàng", "Không pet", "Không hút thuốc"]');
+
+        function renderMyTraitPills() {
+            const container = document.getElementById('my-traits-selector');
+            if (!container) return;
+
+            container.innerHTML = availableUserTraits.map(t => {
+                const isSelected = mySelectedTraits.includes(t);
+                const btnClass = isSelected ? 'bg-primary text-white border-primary' : 'bg-white text-secondary border';
+                const checkIcon = isSelected ? '✓ ' : '+ ';
+                return `<span class="badge ${btnClass} px-3 py-2 rounded-pill my-trait-pill shadow-sm" onclick="toggleMyTrait('${t}')">${checkIcon}${t}</span>`;
+            }).join('');
+        }
+
+        function toggleMyTrait(trait) {
+            // Nếu chọn "Ngủ muộn" thì tự bỏ "Dậy sớm" và ngược lại để đúng logic thực tế
+            if (trait === "Ngủ muộn" && !mySelectedTraits.includes("Ngủ muộn")) {
+                mySelectedTraits = mySelectedTraits.filter(t => t !== "Dậy sớm");
+            }
+            if (trait === "Dậy sớm" && !mySelectedTraits.includes("Dậy sớm")) {
+                mySelectedTraits = mySelectedTraits.filter(t => t !== "Ngủ muộn" && t !== "Thức khuya");
+            }
+
+            if (mySelectedTraits.includes(trait)) {
+                mySelectedTraits = mySelectedTraits.filter(t => t !== trait);
+            } else {
+                mySelectedTraits.push(trait);
+            }
+
+            localStorage.setItem('unimatch_my_habits', JSON.stringify(mySelectedTraits));
+            renderMyTraitPills();
+            if (currentMateData) {
+                calculateAndRenderCompatibility(currentMateData);
+            }
+        }
+
+        // Ước tính heuristic minh họa dựa trên lựa chọn được lưu trong hồ sơ.
+        function calculateAndRenderCompatibility(mate) {
+            const mateTraits = (mate.traits || []).map(t => t.toLowerCase());
+            const myTraitsLower = mySelectedTraits.map(t => t.toLowerCase());
+
+            // 1. Giờ giấc sinh hoạt (Trọng số 25%)
+            const mateNight = mateTraits.some(t => t.includes('muộn') || t.includes('khuya'));
+            const mateEarly = mateTraits.some(t => t.includes('sớm'));
+            const myNight = myTraitsLower.some(t => t.includes('muộn') || t.includes('khuya'));
+            const myEarly = myTraitsLower.some(t => t.includes('sớm'));
+
+            let sleepScore = 85;
+            let sleepNote = "Linh hoạt giờ giấc sinh hoạt";
+            if ((mateNight && myNight) || (mateEarly && myEarly)) {
+                sleepScore = 98;
+                sleepNote = "Trùng khớp hoàn toàn đồng hồ sinh học";
+            } else if ((mateNight && myEarly) || (mateEarly && myNight)) {
+                sleepScore = 55;
+                sleepNote = "Lệch giờ đi ngủ (Cần dùng đèn bàn riêng sau 23h)";
+            }
+
+            // 2. Tiêu chuẩn vệ sinh (Trọng số 25%)
+            const mateClean = mateTraits.some(t => t.includes('gọn') || t.includes('sạch'));
+            const myClean = myTraitsLower.some(t => t.includes('gọn') || t.includes('sạch'));
+            const cleanScore = (mateClean && myClean) ? 98 : (mateClean || myClean ? 82 : 75);
+            const cleanNote = (mateClean && myClean) ? "Cả hai đều ưu tiên không gian gọn gàng, sạch sẽ" : "Dễ dàng thống nhất lịch dọn phòng cuối tuần";
+
+            // 3. Không gian & Thói quen ăn uống (Trọng số 25%)
+            const mateCook = mateTraits.some(t => t.includes('nấu'));
+            const myCook = myTraitsLower.some(t => t.includes('nấu'));
+            const mateQuiet = mateTraits.some(t => t.includes('yên tĩnh'));
+            const myQuiet = myTraitsLower.some(t => t.includes('yên tĩnh'));
+
+            let lifestyleScore = 86;
+            let lifestyleNote = "Hài hòa giữa học tập và sinh hoạt tại phòng";
+            if ((mateCook && myCook) || (mateQuiet && myQuiet)) {
+                lifestyleScore = 96;
+                lifestyleNote = "Rất hợp gu giữ không gian yên tĩnh / nấu ăn tại trọ";
+            }
+
+            // 4. Quy tắc phòng: Thú cưng & Khói thuốc (Trọng số 25%)
+            const mateNoPet = mateTraits.some(t => t.includes('không pet'));
+            const myNoPet = myTraitsLower.some(t => t.includes('không pet'));
+            const ruleScore = (mateNoPet === myNoPet) ? 96 : 70;
+            const ruleNote = (mateNoPet === myNoPet) ? "Cùng lựa chọn về thú cưng; hãy xác nhận trực tiếp" : "Cần trao đổi thêm về việc nuôi thú cưng";
+
+            // Tổng hợp điểm trọng số
+            const totalScore = Math.round((sleepScore * 0.3) + (cleanScore * 0.25) + (lifestyleScore * 0.25) + (ruleScore * 0.2));
+
+            // Cập nhật Huy hiệu & Vòng tròn điểm số
+            const matchBadge = document.getElementById('mate-match');
+            const scoreNum = document.getElementById('dynamic-score-number');
+            const scoreCircle = document.getElementById('dynamic-score-circle');
+            const scoreLabel = document.getElementById('dynamic-score-label');
+            const scoreSub = document.getElementById('dynamic-score-sub');
+
+            matchBadge.innerText = `Tương đồng ước tính: ${totalScore}%`;
+            scoreNum.innerText = `${totalScore}%`;
+
+            if (totalScore >= 85) {
+                scoreCircle.className = "score-circle bg-success text-white";
+                scoreLabel.innerText = "Mức tương đồng cao";
+                scoreLabel.className = "fw-bold text-success";
+                scoreSub.innerText = "Chỉ mang tính tham khảo, không bảo đảm hợp nhau khi ở cùng.";
+            } else if (totalScore >= 72) {
+                scoreCircle.className = "score-circle bg-primary text-white";
+                scoreLabel.innerText = "Có một số điểm tương đồng";
+                scoreLabel.className = "fw-bold text-primary";
+                scoreSub.innerText = "Hãy trao đổi trực tiếp về kỳ vọng và thói quen.";
+            } else {
+                scoreCircle.className = "score-circle bg-warning text-dark";
+                scoreLabel.innerText = "Cần trao đổi thêm";
+                scoreLabel.className = "fw-bold text-warning";
+                scoreSub.innerText = "Nên nhắn tin trao đổi kỹ nội quy phòng.";
+            }
+
+            // Vẽ 4 thanh chỉ số chi tiết
+            const criteriaList = [
+                { icon: "", name: "Giờ giấc sinh hoạt", score: sleepScore, note: sleepNote },
+                { icon: "", name: "Tiêu chuẩn vệ sinh", score: cleanScore, note: cleanNote },
+                { icon: "", name: "Không gian & Ăn uống", score: lifestyleScore, note: lifestyleNote },
+                { icon: "", name: "Nội quy chung (Pet/Thuốc lá)", score: ruleScore, note: ruleNote }
+            ];
+
+            const barsContainer = document.getElementById('compatibility-bars-container');
+            barsContainer.innerHTML = criteriaList.map(item => {
+                const barColor = item.score >= 85 ? 'bg-success' : (item.score >= 70 ? 'bg-primary' : 'bg-warning');
+                return `
+                    <div class="col-md-6">
+                        <div class="p-3 rounded-4 border bg-white h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold small text-dark">${escapeHtml(item.name)}</span>
+                                <span class="badge ${barColor} rounded-pill">${item.score}%</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 7px;">
+                                <div class="progress-bar ${barColor}" role="progressbar" style="width: ${item.score}%"></div>
+                            </div>
+                            <small class="text-muted d-block" style="font-size: 0.78rem;">${escapeHtml(item.note)}</small>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mateId = urlParams.get('id');
+
+            if (!mateId) {
+                document.getElementById('loading-spinner').innerHTML = '<h4 class="text-danger"> Lỗi: Không tìm thấy hồ sơ!</h4>';
+                return;
+            }
+
+            renderMyTraitPills();
+
+            fetch(`http://localhost:3000/api/mates/${mateId}`)
+                .then(res => {
+                    if (!res.ok) throw new Error("Hồ sơ không tồn tại!");
+                    return res.json();
+                })
+                .then(mate => {
+                    currentMateData = mate;
+
+                    document.getElementById('mate-name').innerText = mate.name;
+                    document.getElementById('mate-short-name').innerText = mate.name;
+                    document.getElementById('mate-major').innerText = ` Khoa/Ngành: ${mate.major || 'Chưa cung cấp'}`;
+                    document.getElementById('mate-bio').innerText = mate.bio || 'Tìm bạn cùng phòng hòa đồng, sạch sẽ quanh khu vực trường NTTU.';
+
+                    const avatarElement = document.getElementById('mate-avatar');
+                    avatarElement.innerText = mate.avatarText || mate.name.substring(0, 2).toUpperCase();
+                    avatarElement.className = `profile-avatar rounded-circle mx-auto shadow-sm position-relative z-2 text-white ${mate.avatarColor || 'bg-primary'}`;
+
+                    // Vẽ danh sách thói quen của bạn ghép
+                    const traitsContainer = document.getElementById('mate-traits-container');
+                    traitsContainer.innerHTML = '';
+
+                    (mate.traits || []).forEach(trait => {
+                        const cleanKey = Object.keys(traitDictionary).find(k => k.toLowerCase() === trait.trim().toLowerCase());
+                        const details = cleanKey ? traitDictionary[cleanKey] : { icon: "", title: "Lối sống cá nhân", desc: trait };
+
+                        traitsContainer.innerHTML += `
+                        <div class="col-md-6">
+                            <div class="habit-item h-100">
+                                <div class="habit-icon">${escapeHtml(details.icon)}</div>
+                                <div>
+                                        <h6 class="fw-bold mb-1 small text-dark">${escapeHtml(details.title)}: <span class="text-primary">${escapeHtml(trait)}</span></h6>
+                                        <span class="text-secondary small">${escapeHtml(details.desc)}</span>
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+
+                    // Chạy thuật toán tính toán độ hợp thực tế
+                    calculateAndRenderCompatibility(mate);
+
+                    // Cập nhật nút Chat (Truyền kèm thông tin ghép trọ sang chat.html)
+                    const chatBtn = document.getElementById('mate-btn-chat');
+                    const lastName = mate.name.trim().split(' ').pop();
+                    chatBtn.innerText = ` Nhắn tin kết nối với ${lastName}`;
+                    chatBtn.onclick = () => {
+                        window.location.href = `chat.html?name=${encodeURIComponent(mate.name)}&room=${encodeURIComponent('Hồ sơ ghép trọ của ' + mate.name)}`;
+                    };
+
+                    document.getElementById('loading-spinner').style.display = 'none';
+                    document.getElementById('profile-content').style.display = 'block';
+                })
+                .catch(error => {
+                    document.getElementById('loading-spinner').textContent = error.message;
+                });
+        });
+    </script>
+</body>
+
+</html>

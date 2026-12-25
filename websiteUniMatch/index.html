@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Trang chủ - UniMatch</title>
+    <link rel="manifest" href="manifest.json">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .hero-wrapper {
+            max-width: 1120px;
+            border: 1px solid #eef2f6;
+        }
+        /* Nút bấm gọn gàng, tuyệt đối nằm trên 1 dòng */
+        .btn-hero {
+            padding: 0.65rem 1.5rem;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .btn-hero:hover {
+            transform: translateY(-2px);
+        }
+        /* Nút chọn cơ sở nhỏ gọn nằm vừa 1 hàng */
+        .campus-chip {
+            cursor: pointer;
+            font-size: 0.8rem;
+            padding: 6px 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .campus-chip:hover {
+            background: #0d6efd;
+            color: #fff;
+            border-color: #0d6efd;
+        }
+        .stat-mini-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 14px;
+        }
+        .home-choice-panel {
+            position: relative;
+            isolation: isolate;
+            width: 100%;
+            overflow: hidden;
+            padding: clamp(1.5rem, 3vw, 2.25rem);
+            border: 1px solid #e2eaf5;
+            border-radius: 1.5rem;
+            background:
+                radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.12), transparent 16rem),
+                linear-gradient(145deg, #f8fbff 0%, #fff 72%);
+            box-shadow: 0 16px 38px rgba(34, 57, 91, 0.07);
+        }
+        .home-choice-panel::after {
+            position: absolute;
+            top: -4rem;
+            right: -3rem;
+            z-index: -1;
+            width: 12rem;
+            height: 12rem;
+            border: 1px solid rgba(40, 104, 215, 0.1);
+            border-radius: 50%;
+            box-shadow: 0 0 0 1.5rem rgba(40, 104, 215, 0.025), 0 0 0 3rem rgba(40, 104, 215, 0.02);
+            content: "";
+            pointer-events: none;
+        }
+        .home-choice-link {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e8eef7;
+            color: inherit;
+            text-decoration: none;
+            transition: transform 0.2s ease, color 0.2s ease;
+        }
+        .home-choice-link:last-of-type {
+            border-bottom: 0;
+        }
+        .home-choice-link:hover {
+            color: #0d6efd;
+            transform: translateX(4px);
+        }
+        .home-choice-icon {
+            display: grid;
+            width: 3rem;
+            height: 3rem;
+            flex: 0 0 3rem;
+            place-items: center;
+            border-radius: 1rem;
+            background: #eaf2ff;
+            color: #1769e0;
+        }
+        .home-choice-link:last-of-type .home-choice-icon {
+            background: #eaf8f1;
+            color: #198754;
+        }
+        @media (max-width: 575.98px) {
+            .home-choice-panel {
+                padding: 1.35rem;
+                border-radius: 1.25rem;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+    <div class="container bg-white shadow-sm rounded-4 p-4 p-md-5 my-4 hero-wrapper">
+
+        <!-- Thanh Header gọn gàng -->
+        <nav class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+                <span class="unimatch-logo-mark" aria-hidden="true"><img src="assets/unimatch-logo.png" alt=""></span>
+                <h3 class="text-primary fw-bold mb-0">UniMatch</h3>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.7rem;">
+                    Khu vực NTTU
+                </span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-light border rounded-pill px-3 py-1.5 fw-medium small d-none d-sm-inline-block text-nowrap"
+                    onclick="window.location.href='multiple_choice.html'">
+                    Trắc nghiệm lối sống
+                </button>
+                <button id="btn-auth" class="btn btn-outline-primary btn-sm px-4 py-1.5 fw-bold rounded-pill text-nowrap"
+                    onclick="window.location.href='login.html'">Đăng nhập</button>
+            </div>
+        </nav>
+
+        <!-- Nội dung chính: 2 cột cao bằng nhau (align-items-stretch) -->
+        <div class="row g-4 align-items-stretch pt-2">
+
+            <!-- CỘT TRÁI -->
+            <div class="col-lg-6 d-flex flex-column justify-content-between pe-lg-4">
+                <div>
+                    <span class="badge bg-primary-subtle text-primary px-3 py-1.5 rounded-pill fw-bold mb-3 d-inline-block">
+                         Phù hợp nhu cầu sinh viên khu vực NTTU
+                    </span>
+
+                    <h1 class="fw-bold text-dark mb-3" style="font-size: 2.5rem; line-height: 1.2;">
+                        Khám Phá Phòng Trọ<br>
+                        <span class="text-primary">Tìm Bạn Ở Ghép</span>
+                    </h1>
+
+                    <p class="text-secondary mb-4" style="font-size: 1rem; line-height: 1.6;">
+                        Khám phá phòng phù hợp, kết nối người ở ghép và chủ động tìm nơi ở thuận tiện quanh trường.
+                    </p>
+
+                    <!-- 2 Nút hành động gọn gàng trên 1 hàng -->
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        <button class="btn btn-primary fw-bold shadow-sm rounded-pill btn-hero"
+                            onclick="handleStartSearch()">
+                                    <svg class="me-1" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                                    Bắt đầu tìm kiếm ngay
+                        </button>
+                        <button class="btn btn-outline-primary fw-bold rounded-pill btn-hero"
+                                    onclick="window.location.href='multiple_choice.html'">
+                                    <svg class="me-1" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5v1"/></svg>
+                                    Gợi ý bạn ở ghép
+                        </button>
+                    </div>
+
+                    <!-- 3 Cơ sở NTTU nằm gọn trên 1 hàng -->
+                    <div class="mb-4">
+                        <small class="text-muted fw-semibold d-flex align-items-center gap-2 mb-2" style="font-size: 0.78rem;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                            Tìm nhanh theo cơ sở học tập:
+                        </small>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="rounded-pill fw-medium campus-chip text-decoration-none" href="dashboard.html?search=Qu%E1%BA%ADn%204" aria-label="Tìm phòng tại Quận 4">
+                                 CS Quận 4 (Nguyễn Tất Thành)
+                            </a>
+                            <a class="rounded-pill fw-medium campus-chip text-decoration-none" href="dashboard.html?search=Qu%E1%BA%ADn%207" aria-label="Tìm phòng tại Quận 7">
+                                 CS Quận 7 (Nguyễn Hữu Thọ)
+                            </a>
+                            <a class="rounded-pill fw-medium campus-chip text-decoration-none" href="dashboard.html?search=Qu%E1%BA%ADn%2012" aria-label="Tìm phòng tại Quận 12">
+                                 CS Quận 12 (An Phú Đông)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thống kê hoạt động -->
+                <div class="row g-2 pt-2">
+                    <div class="col-6">
+                        <div class="stat-mini-box">
+                            <h5 class="fw-bold text-primary mb-0" id="live-room-count">—</h5>
+                            <small class="text-muted" style="font-size: 0.74rem;">Phòng đang mở</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-mini-box">
+                            <h5 class="fw-bold text-success mb-0" id="live-mate-count">—</h5>
+                            <small class="text-muted" style="font-size: 0.74rem;">Hồ sơ tìm bạn</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI -->
+            <div class="col-lg-6 d-flex align-items-center">
+                <section class="home-choice-panel" aria-labelledby="home-choice-title">
+                    <span class="badge rounded-pill bg-primary-subtle text-primary px-3 py-2 mb-3">BẮT ĐẦU TỪ NHU CẦU CỦA BẠN</span>
+                    <h2 id="home-choice-title" class="h3 fw-bold text-dark mb-2">Bạn đang tìm gì?</h2>
+                    <p class="text-secondary mb-3" style="line-height: 1.6;">
+                        Chọn cách phù hợp để tìm nơi ở và kết nối quanh trường.
+                    </p>
+
+                    <a class="home-choice-link" href="dashboard.html?tab=rooms" aria-label="Khám phá phòng trọ">
+                        <span class="home-choice-icon" aria-hidden="true">
+                            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>
+                        </span>
+                        <span class="flex-grow-1">
+                            <span class="d-block fw-bold text-dark">Tìm phòng trọ</span>
+                            <span class="d-block small text-muted mt-1">Lọc theo khu vực, giá thuê và tiện ích.</span>
+                        </span>
+                        <span class="fs-5 text-primary" aria-hidden="true">→</span>
+                    </a>
+
+                    <a class="home-choice-link" href="dashboard.html?tab=mates" aria-label="Tìm người ở ghép">
+                        <span class="home-choice-icon" aria-hidden="true">
+                            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.5v1"/></svg>
+                        </span>
+                        <span class="flex-grow-1">
+                            <span class="d-block fw-bold text-dark">Tìm bạn ở ghép</span>
+                            <span class="d-block small text-muted mt-1">Khám phá hồ sơ và tìm người hợp nếp sống.</span>
+                        </span>
+                        <span class="fs-5 text-success" aria-hidden="true">→</span>
+                    </a>
+
+                    <div class="d-flex align-items-start gap-2 pt-3 mt-2 text-muted small">
+                        <svg class="flex-shrink-0 mt-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
+                        <span>Tin đăng do thành viên cung cấp; hãy tự kiểm tra thông tin trước khi giao dịch.</span>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </div>
+    
+    <!-- Bãi đáp cho Footer -->
+    <div id="footer-placeholder"></div>
+
+    <!-- Thư viện Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        fetch('footer.html')
+            .then(response => response.text())
+            .then(data => {
+                document.getElementById('footer-placeholder').innerHTML = data;
+            })
+            .catch(() => {});
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            const userName = localStorage.getItem('userName');
+            const btnAuth = document.getElementById('btn-auth');
+            
+            if (isLoggedIn === 'true') {
+                btnAuth.innerText = userName ? `Chào ${userName.split(' ').pop()} • Vào hệ thống ➔` : 'Vào hệ thống ➔';
+                btnAuth.classList.remove('btn-outline-primary');
+                btnAuth.classList.add('btn-primary', 'shadow-sm'); 
+                btnAuth.onclick = function() {
+                    window.location.href = 'dashboard.html';
+                };
+            }
+
+            fetch('http://localhost:3000/api/rooms')
+                .then(res => {
+                    if (!res.ok) throw new Error(`Tải số lượng phòng thất bại (${res.status})`);
+                    return res.json();
+                })
+                .then(rooms => {
+                    if (!Array.isArray(rooms)) throw new Error('Dữ liệu phòng không hợp lệ');
+                    document.getElementById('live-room-count').innerText = rooms.length;
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('live-room-count').title = 'Không tải được số lượng phòng';
+                });
+
+            fetch('http://localhost:3000/api/mates')
+                .then(res => {
+                    if (!res.ok) throw new Error(`Tải số lượng hồ sơ thất bại (${res.status})`);
+                    return res.json();
+                })
+                .then(mates => {
+                    if (!Array.isArray(mates)) throw new Error('Dữ liệu hồ sơ không hợp lệ');
+                    document.getElementById('live-mate-count').innerText = mates.length;
+                })
+                .catch(err => {
+                    console.error(err);
+                    document.getElementById('live-mate-count').title = 'Không tải được số lượng hồ sơ';
+                });
+        });
+
+        function handleStartSearch() {
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+
+</html>

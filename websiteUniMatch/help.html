@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Trung Tâm Hỗ Trợ & Chính Sách - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .help-nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            border-radius: 12px;
+            padding: 0.85rem 1.2rem;
+            color: #495057;
+            font-weight: 600;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+            text-align: left;
+            background-color: transparent;
+        }
+        .help-nav-link:hover {
+            background-color: #f1f5f9;
+            color: #0d6efd;
+        }
+        .help-nav-link.active {
+            background-color: #e7f1ff !important;
+            color: #0d6efd !important;
+            border-color: #bad5ff !important;
+        }
+        .faq-card {
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+        }
+        .accordion-button:not(.collapsed) {
+            background-color: #f8fafc;
+            color: #0d6efd;
+            font-weight: 600;
+        }
+        .qr-box {
+            width: 190px;
+            height: 190px;
+            margin: 0 auto;
+            border: 2px dashed #0d6efd;
+            border-radius: 16px;
+            padding: 10px;
+            background: #fff;
+        }
+    </style>
+</head>
+
+<body class="bg-light d-flex flex-column min-vh-100">
+    <!-- Navbar chung -->
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4 flex-grow-1" style="max-width: 1100px; margin-top: 50px;">
+        
+        <!-- Header đầu trang -->
+        <div class="bg-white p-4 rounded-4 shadow-sm mb-4 border d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <span class="badge bg-primary-subtle text-primary px-3 py-1.5 rounded-pill fw-medium mb-2">
+                     Trung tâm thông tin & Pháp lý UniMatch
+                </span>
+                <h2 class="fw-bold text-dark mb-1">Trung tâm hỗ trợ & thông tin</h2>
+                <p class="text-muted small mb-0">Hướng dẫn sử dụng, lưu ý an toàn và thông tin quyền riêng tư.</p>
+            </div>
+            <button class="btn btn-outline-primary rounded-pill px-4 py-2 fw-bold shadow-sm flex-shrink-0" onclick="window.location.href='chat.html'">
+                <svg class="me-1" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-4.5a2.5 2.5 0 0 1-1-2z"/></svg>
+                Mở trợ lý tham khảo
+            </button>
+        </div>
+
+        <div class="row g-4">
+            
+            <!-- MENU TAB BÊN TRÁI -->
+            <div class="col-lg-4">
+                <div class="card p-3 rounded-4 border-0 shadow-sm sticky-top" style="top: 80px;">
+                    <div class="nav flex-column gap-2" id="help-tab" role="tablist">
+                        <button class="help-nav-link active" id="tab-btn-help" data-bs-toggle="pill" data-bs-target="#tab-content-help" type="button" role="tab">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01"/></svg>
+                            Trung tâm trợ giúp & FAQ
+                        </button>
+                        <button class="help-nav-link" id="tab-btn-rules" data-bs-toggle="pill" data-bs-target="#tab-content-rules" type="button" role="tab">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
+                            Lưu ý an toàn
+                        </button>
+                        <button class="help-nav-link" id="tab-btn-privacy" data-bs-toggle="pill" data-bs-target="#tab-content-privacy" type="button" role="tab">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                            Dữ liệu & quyền riêng tư
+                        </button>
+                        <button class="help-nav-link text-danger" id="tab-btn-scam" data-bs-toggle="pill" data-bs-target="#tab-content-scam" type="button" role="tab">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg>
+                            Cảnh báo lừa đảo
+                        </button>
+                        <button class="help-nav-link" id="tab-btn-pricing" data-bs-toggle="pill" data-bs-target="#tab-content-pricing" type="button" role="tab">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
+                            Dịch vụ & tài liệu
+                        </button>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top px-2">
+                        <small class="text-muted d-block">Kênh hỗ trợ trực tiếp chưa khả dụng.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NỘI DUNG CHI TIẾT BÊN PHẢI -->
+            <div class="col-lg-8">
+                <div class="tab-content bg-white p-4 p-md-5 rounded-4 border-0 shadow-sm" id="help-tabContent">
+                    
+                    <!-- 1. TRUNG TÂM TRỢ GIÚP (FAQ) -->
+                    <div class="tab-pane fade show active" id="tab-content-help" role="tabpanel">
+                        <h4 class="fw-bold text-dark mb-2"> Câu hỏi thường gặp (FAQ)</h4>
+                        <p class="text-muted small mb-4">Các thắc mắc phổ biến nhất của sinh viên khi sử dụng hệ thống UniMatch.</p>
+
+                        <div class="accordion accordion-flush" id="faqAccordion">
+                            <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                        1. Làm sao để biết bạn ở ghép có thực sự phù hợp với tôi không?
+                                    </button>
+                                </h2>
+                                <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body small text-secondary">
+                                        Kết quả so sánh một số tiêu chí sinh hoạt từ thông tin tự khai. Đây không phải đánh giá khoa học và chỉ mang tính tham khảo.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                        2. Nút "Bày tỏ quan tâm" trong khung chat hoạt động như thế nào?
+                                    </button>
+                                </h2>
+                                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body small text-secondary">
+                                        Nút gửi đề nghị trao đổi qua chat. Khi cả hai bên cùng đồng ý, UniMatch ghi nhận sự quan tâm:
+                                        <ul class="mt-2 mb-0">
+                                            <li>Đây không phải chữ ký, hợp đồng, xác minh giao dịch hoặc lệnh giữ phòng.</li>
+                                            <li>Hai bên cần tự kiểm tra thông tin và ký thỏa thuận phù hợp trước khi giao dịch.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                        3. UniMatch có tự động xác minh giá tin đăng không?
+                                    </button>
+                                </h2>
+                                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body small text-secondary">
+                                        Chưa có hệ thống tự động xác minh giá hoặc kiểm duyệt tin đăng. Hãy tự kiểm tra giá, phòng và thông tin người cho thuê trước khi giao dịch.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                                        4. Tôi đã cho thuê xong hoặc muốn mở tìm khách lại thì làm thế nào?
+                                    </button>
+                                </h2>
+                                <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                    <div class="accordion-body small text-secondary">
+                                        Bạn vào mục <strong>Quản lý tin</strong> trên thanh menu. Tại đây có bảng thống kê số lượng phòng <em>Đang tìm khách, Đã chốt thuê, Đang tạm ẩn</em>. Bạn có thể bấm nút <strong> Mở tìm khách lại</strong> hoặc <strong> Ẩn tin</strong> bất cứ lúc nào.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. BỘ QUY TẮC CỘNG ĐỒNG -->
+                    <div class="tab-pane fade" id="tab-content-rules" role="tabpanel">
+                        <h4 class="fw-bold text-dark mb-2">Lưu ý an toàn khi tìm phòng</h4>
+                        <p class="text-muted small mb-4">Các khuyến nghị dưới đây giúp bạn tự bảo vệ mình; chưa phải quy trình kiểm duyệt của nền tảng.</p>
+                        
+                        <div class="d-flex flex-column gap-3 small text-secondary">
+                            <div class="p-3 bg-light rounded-3 border-start border-primary border-4">
+                                <h6 class="fw-bold text-dark mb-1">1. Tính chân thực của bài đăng & Giá thuê</h6>
+                                <p class="mb-0">Yêu cầu người đăng cung cấp hình ảnh thực tế, giá và chi phí liên quan; trực tiếp xem phòng và kiểm tra thông tin trước khi đặt cọc.</p>
+                            </div>
+                            <div class="p-3 bg-light rounded-3 border-start border-primary border-4">
+                                <h6 class="fw-bold text-dark mb-1">2. Tự thống nhất quy tắc ở chung</h6>
+                                <p class="mb-0">Hai bên nên tự thống nhất giờ giấc, vệ sinh, khách đến chơi và cách chia chi phí bằng văn bản. UniMatch không tạo hoặc xác nhận thỏa thuận này.</p>
+                            </div>
+                            <div class="p-3 bg-light rounded-3 border-start border-primary border-4">
+                                <h6 class="fw-bold text-dark mb-1">3. Cẩn trọng với yêu cầu chuyển tiền</h6>
+                                <p class="mb-0">UniMatch chưa xác minh chủ trọ/người thuê. Người dùng có thể gửi báo cáo để moderator xem xét; việc tự động gỡ tin hoặc khóa tài khoản chưa được triển khai.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. CHÍNH SÁCH BẢO MẬT & NGHỊ ĐỊNH 13/2023/NĐ-CP -->
+                    <div class="tab-pane fade" id="tab-content-privacy" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h4 class="fw-bold text-dark mb-0">Thông tin dữ liệu & quyền riêng tư</h4>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1">Chưa phải chính sách pháp lý</span>
+                        </div>
+                        <p class="text-muted small mb-4">Không gửi CCCD hoặc dữ liệu nhạy cảm qua chat. Chính sách quyền riêng tư và điều khoản chính thức chưa được công bố.</p>
+                        
+                        <div class="row g-3 mb-3 small text-secondary">
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded-4 h-100 bg-light">
+                                    <h6 class="fw-bold text-dark mb-2">1. Trạng thái tài khoản</h6>
+                                    <p class="mb-0">Bản demo chỉ yêu cầu email có đuôi .edu.vn và có thể đánh dấu CCCD demo khi đủ 10 chữ số; không gửi email hay xác minh giấy tờ thật. Không nhập CCCD thật.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded-4 h-100 bg-light">
+                                    <h6 class="fw-bold text-dark mb-2">2. Tài khoản và mật khẩu</h6>
+                                    <p class="mb-0">Mật khẩu được băm bằng bcrypt ở máy chủ. Một số chức năng bảo mật và bảo vệ dữ liệu vẫn đang được hoàn thiện.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded-4 h-100 bg-light">
+                                    <h6 class="fw-bold text-dark mb-2"> 3. Tin nhắn & Hình ảnh</h6>
+                                    <p class="mb-0">Không gửi giấy tờ, thông tin tài chính hoặc nội dung nhạy cảm. Tin nhắn không phải bằng chứng giao dịch hoặc hợp đồng.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 border rounded-4 h-100 bg-light">
+                                    <h6 class="fw-bold text-dark mb-2"> 4. Yêu cầu dữ liệu</h6>
+                                    <p class="mb-2">Trong Hồ sơ cá nhân, bạn có thể yêu cầu đóng tài khoản: đăng nhập bị khóa, tin phòng và hồ sơ ghép bị ẩn. Tin nhắn và dữ liệu liên quan được giữ lại; hệ thống chưa xóa vĩnh viễn hoặc hỗ trợ tự hủy yêu cầu. Quy trình xuất/xóa dữ liệu cuối cùng vẫn cần được hoàn thiện.</p>
+                                    <a class="small fw-semibold" href="profile.html">Mở Hồ sơ cá nhân để gửi yêu cầu</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. CẢNH BÁO LỪA ĐẢO & FORM BÁO CÁO NHANH -->
+                    <div class="tab-pane fade" id="tab-content-scam" role="tabpanel">
+                        <div class="alert alert-danger border-0 p-3 rounded-3 mb-4">
+                            <h5 class="fw-bold mb-1">3 nguyên tắc an toàn khi tìm phòng</h5>
+                            <small>Dành riêng cho các bạn tân sinh viên NTTU lần đầu lên thành phố thuê phòng.</small>
+                        </div>
+                        
+                        <div class="d-flex flex-column gap-3 small text-secondary mb-4">
+                            <div class="border rounded-3 p-3">
+                                <span class="badge bg-danger mb-2">Bẫy số 1: Chuyển khoản giữ chỗ khi chưa xem phòng</span>
+                                <p class="mb-0"><strong>Không chuyển cọc trước</strong> khi chưa xem phòng và kiểm tra độc lập thông tin người cho thuê. Xác nhận quan tâm qua chat không bảo vệ tiền cọc.</p>
+                            </div>
+                            <div class="border rounded-3 p-3">
+                                <span class="badge bg-danger mb-2">Bẫy số 2: Phòng đẹp Quận 4, Quận 7 giá 1 triệu/tháng</span>
+                                <p class="mb-0">Cảnh giác với giá bất thường. Hiện mọi hồ sơ/tin đăng trên UniMatch đều chưa được E-KYC xác minh; hãy trực tiếp xem phòng, kiểm tra giấy tờ và không chuyển cọc trước khi xác thực độc lập.</p>
+                            </div>
+                            <div class="border rounded-3 p-3">
+                                <span class="badge bg-danger mb-2">Bẫy số 3: Phí dịch vụ mập mờ trong hợp đồng</span>
+                                <p class="mb-0">Trước khi ký hợp đồng, luôn kiểm tra rõ: <em>Giá điện (chuẩn 3.500đ - 4.000đ/kWh), giá nước, phí gửi xe, wifi</em> và điều khoản hoàn trả tiền cọc.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-light p-4 rounded-4 border">
+                            <h6 class="fw-bold text-dark mb-2">Báo cáo tin đăng hoặc tài khoản</h6>
+                            <p class="text-muted small mb-3">Báo cáo cần đăng nhập. Chỉ gửi thông tin liên quan trực tiếp đến nội dung cần xem xét; không gửi giấy tờ tùy thân hoặc dữ liệu nhạy cảm.</p>
+                            <form id="report-form">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-6">
+                                        <label for="report-type" class="form-label small fw-semibold">Loại nội dung</label>
+                                        <select id="report-type" class="form-select form-select-sm py-2" required>
+                                            <option value="room">Tin phòng</option>
+                                            <option value="user">Tài khoản</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="report-target" class="form-label small fw-semibold">ID nội dung cần báo cáo</label>
+                                        <input type="text" id="report-target" class="form-control form-control-sm py-2" placeholder="ID được điền tự động từ trang phòng" maxlength="200" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="report-reason" class="form-label small fw-semibold">Lý do</label>
+                                        <select id="report-reason" class="form-select form-select-sm py-2" required>
+                                            <option value="fraud">Có dấu hiệu lừa đảo</option>
+                                            <option value="misleading">Thông tin sai lệch</option>
+                                            <option value="harassment">Quấy rối hoặc ngôn từ không phù hợp</option>
+                                            <option value="spam">Spam hoặc nội dung không liên quan</option>
+                                            <option value="other">Lý do khác</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="report-detail" class="form-label small fw-semibold">Thông tin bổ sung (không bắt buộc)</label>
+                                        <textarea id="report-detail" class="form-control form-control-sm" rows="2" maxlength="1500" placeholder="Mô tả ngắn gọn điều cần moderator kiểm tra"></textarea>
+                                    </div>
+                                </div>
+                                <div id="report-feedback" class="small mb-3" role="status" aria-live="polite"></div>
+                                <button id="report-submit" type="submit" class="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                    Gửi báo cáo
+                                </button>
+                            </form>
+                        </div>
+                        <section id="moderation-panel" class="mt-4 d-none" aria-labelledby="moderation-title">
+                            <h6 id="moderation-title" class="fw-bold mb-3">Hàng đợi kiểm duyệt</h6>
+                            <div id="moderation-feedback" class="small mb-3" role="status" aria-live="polite"></div>
+                            <div id="moderation-reports" class="d-flex flex-column gap-2"></div>
+                            <div id="moderation-pagination" class="d-flex justify-content-between align-items-center mt-3 d-none">
+                                <button id="moderation-previous" type="button" class="btn btn-sm btn-outline-secondary">Trang trước</button>
+                                <span id="moderation-page-label" class="small text-muted"></span>
+                                <button id="moderation-next" type="button" class="btn btn-sm btn-outline-secondary">Trang sau</button>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- 5. TRẠNG THÁI DỊCH VỤ & MẪU THAM KHẢO -->
+                    <div class="tab-pane fade" id="tab-content-pricing" role="tabpanel">
+                        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                            <div>
+                                <h4 class="fw-bold text-dark mb-1">Dịch vụ & mẫu tham khảo</h4>
+                                <p class="text-muted small mb-0">Xem tính năng hiện có và các dịch vụ chưa được triển khai.</p>
+                            </div>
+                            <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#sampleContractModal">
+                                 Xem mẫu thỏa thuận thuê
+                            </button>
+                        </div>
+
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-3">
+                            <div>
+                                <h4 class="fw-bold text-dark mb-1">Trạng thái dịch vụ</h4>
+                                <p class="text-muted small mb-0">Hiện chưa có bảng giá hoặc gói dịch vụ thương mại.</p>
+                            </div>
+                            <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="window.location.href='dashboard.html'">
+                                Khám phá phòng
+                            </button>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <div class="card h-100 border p-3 rounded-4 bg-white">
+                                    <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill align-self-start mb-3">Đang hoạt động</span>
+                                    <h6 class="fw-bold text-dark mb-2">Tìm kiếm & kết nối</h6>
+                                    <p class="text-muted small mb-0">Tìm phòng, đăng tin, lưu tin và trao đổi với thành viên.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card h-100 border p-3 rounded-4 bg-white">
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis border rounded-pill align-self-start mb-3">Chưa khả dụng</span>
+                                    <h6 class="fw-bold text-dark mb-2">Xác minh & kiểm duyệt</h6>
+                                    <p class="text-muted small mb-0">E-KYC, xác minh tin đăng và xử lý báo cáo chưa được tích hợp.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card h-100 border p-3 rounded-4 bg-white">
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis border rounded-pill align-self-start mb-3">Chưa khả dụng</span>
+                                    <h6 class="fw-bold text-dark mb-2">Thanh toán & hợp đồng</h6>
+                                    <p class="text-muted small mb-0">Chưa tích hợp thanh toán trực tuyến hoặc ký hợp đồng điện tử.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BẢNG TỔNG HỢP DỊCH VỤ LIÊN KẾT -->
+                        <div class="card border rounded-4 p-3 bg-white small text-secondary">
+                            Chưa có dịch vụ chuyển trọ, tư vấn pháp lý hoặc đối tác thương mại được tích hợp hay xác nhận.
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Mẫu tham khảo, không phải hợp đồng được UniMatch xác minh. -->
+    <div class="modal fade" id="sampleContractModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header bg-dark text-white border-0 px-4 py-3">
+                    <h6 class="modal-title fw-bold mb-0"> Mẫu tham khảo thỏa thuận thuê phòng</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 small text-dark" style="line-height: 1.7;">
+                    <div class="text-center mb-3">
+                        <strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong><br>
+                        <u>Độc lập - Tự do - Hạnh phúc</u>
+                        <h5 class="fw-bold mt-3 mb-1">MẪU THAM KHẢO THỎA THUẬN THUÊ PHÒNG</h5>
+                        <small class="text-muted">(Mẫu tham khảo; chưa được UniMatch xác minh hoặc bảo chứng)</small>
+                    </div>
+                    <p><strong>BÊN CHO THUÊ (Bên A):</strong> ....................................................................................</p>
+                    <p><strong>BÊN THUÊ PHÒNG (Bên B):</strong> ................................................................................</p>
+                    <p><strong>ĐIỀU 1. ĐỐI TƯỢNG VÀ GIÁ THUÊ PHÒNG:</strong><br>
+                    - Địa chỉ phòng: ........................................................................................................................<br>
+                    - Giá thuê cố định: .......................... VNĐ/tháng. Tiền điện: ..............đ/kWh; Tiền nước: ..............đ/người.<br>
+                    - Tiền đặt cọc: .......................... VNĐ (điều kiện hoàn trả do các bên thỏa thuận trong văn bản ký kết).</p>
+                    <p><strong>ĐIỀU 2. THỎA THUẬN GIỮA CÁC BÊN:</strong><br>
+                    - Hai bên tự kiểm tra quyền cho thuê, hiện trạng phòng và thông tin của nhau trước khi ký.<br>
+                    - Thỏa thuận chỉ có giá trị theo văn bản do các bên lập và ký; thao tác xác nhận trên UniMatch không thay thế văn bản đó.</p>
+                </div>
+                <div class="modal-footer bg-light px-4 py-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold" onclick="window.print()">In / Lưu PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div id="footer-placeholder" class="mt-auto"></div>
+
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        fetch('footer.html').then(res => res.text()).then(data => document.getElementById('footer-placeholder').innerHTML = data).catch(() => {});
+
+        // Mở đúng Tab khi bấm link từ Footer sang (VD: help.html?tab=pricing)
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const targetTab = urlParams.get('tab');
+
+            if (targetTab) {
+                const targetBtn = document.getElementById(`tab-btn-${targetTab}`);
+                if (targetBtn) {
+                    const tabTrigger = new bootstrap.Tab(targetBtn);
+                    tabTrigger.show();
+                }
+            }
+
+            const reportId = urlParams.get('id');
+            const reportType = urlParams.get('reportType');
+            if (reportId && ['room', 'user'].includes(reportType)) {
+                document.getElementById('report-target').value = reportId;
+                document.getElementById('report-type').value = reportType;
+            }
+
+            const reportForm = document.getElementById('report-form');
+            const reportFeedback = document.getElementById('report-feedback');
+            const submitButton = document.getElementById('report-submit');
+            reportForm.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                reportFeedback.textContent = '';
+                submitButton.disabled = true;
+                submitButton.textContent = 'Đang gửi...';
+                try {
+                    const response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/reports`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            targetType: document.getElementById('report-type').value,
+                            targetId: document.getElementById('report-target').value.trim(),
+                            reason: document.getElementById('report-reason').value,
+                            details: document.getElementById('report-detail').value.trim()
+                        })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Không thể gửi báo cáo.');
+                    reportFeedback.className = 'small mb-3 text-success';
+                    reportFeedback.textContent = data.message;
+                    document.getElementById('report-detail').value = '';
+                } catch (error) {
+                    reportFeedback.className = 'small mb-3 text-danger';
+                    reportFeedback.textContent = error.message || 'Không thể kết nối máy chủ.';
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Gửi báo cáo';
+                }
+            });
+
+            if (localStorage.getItem('isLoggedIn') === 'true') loadModerationQueue();
+        });
+
+        let moderationPage = 1;
+        const moderationPageSize = 50;
+
+        async function loadModerationQueue() {
+            const panel = document.getElementById('moderation-panel');
+            const feedback = document.getElementById('moderation-feedback');
+            const reportsContainer = document.getElementById('moderation-reports');
+            const pagination = document.getElementById('moderation-pagination');
+            try {
+                const response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/moderation/reports?page=${moderationPage}`);
+                if (response.status === 401 || response.status === 403 || response.status === 503) return;
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Không thể tải hàng đợi kiểm duyệt.');
+                panel.classList.remove('d-none');
+                reportsContainer.replaceChildren();
+                if (!data.reports.length) {
+                    if (moderationPage > 1) {
+                        moderationPage -= 1;
+                        return loadModerationQueue();
+                    }
+                    feedback.textContent = 'Không có báo cáo đang chờ xử lý.';
+                    feedback.className = 'small mb-3 text-muted';
+                    pagination.classList.add('d-none');
+                    return;
+                }
+                feedback.textContent = `${data.total} báo cáo đang chờ. Hàng đợi hiển thị tối đa 50 mục mỗi trang.`;
+                feedback.className = 'small mb-3 text-muted';
+                reportsContainer.replaceChildren(...data.reports.map(createModerationReportCard));
+                const pageCount = Math.max(1, Math.ceil(data.total / moderationPageSize));
+                document.getElementById('moderation-page-label').textContent = `Trang ${moderationPage} / ${pageCount}`;
+                document.getElementById('moderation-previous').disabled = moderationPage <= 1;
+                document.getElementById('moderation-next').disabled = moderationPage >= pageCount;
+                pagination.classList.toggle('d-none', pageCount <= 1);
+            } catch (error) {
+                panel.classList.remove('d-none');
+                feedback.textContent = error.message || 'Không thể tải hàng đợi kiểm duyệt.';
+                feedback.className = 'small mb-3 text-danger';
+            }
+        }
+
+        function createModerationReportCard(report) {
+            const card = document.createElement('article');
+            card.className = 'border rounded-3 bg-white p-3';
+            const title = document.createElement('p');
+            title.className = 'fw-semibold mb-1';
+            title.textContent = `${report.targetType === 'room' ? 'Tin phòng' : 'Tài khoản'} · ${report.targetId}`;
+            const meta = document.createElement('p');
+            meta.className = 'text-muted small mb-2';
+            const reasonLabels = {
+                fraud: 'Có dấu hiệu lừa đảo',
+                misleading: 'Thông tin sai lệch',
+                harassment: 'Quấy rối hoặc ngôn từ không phù hợp',
+                spam: 'Spam hoặc nội dung không liên quan',
+                other: 'Lý do khác'
+            };
+            meta.textContent = `Người gửi: ${report.reporterName} · Lý do: ${reasonLabels[report.reason] || report.reason} · ${new Date(report.createdAt).toLocaleString('vi-VN')}`;
+            const details = document.createElement('p');
+            details.className = 'small mb-2';
+            details.textContent = report.details || 'Không có thông tin bổ sung.';
+            const history = document.createElement('p');
+            history.className = 'text-muted small mb-2';
+            history.textContent = `Lịch sử: ${(report.statusHistory || []).map((entry) =>
+                `${entry.status}${entry.action ? ` · ${entry.action}` : ''} — ${entry.moderatorName}, ${new Date(entry.at).toLocaleString('vi-VN')}${entry.note ? ` (${entry.note})` : ''}`
+            ).join(' · ')}`;
+            const note = document.createElement('input');
+            note.className = 'form-control form-control-sm mb-2';
+            note.maxLength = 1000;
+            note.placeholder = 'Ghi chú xử lý (không bắt buộc)';
+            const actions = document.createElement('div');
+            actions.className = 'd-flex flex-wrap gap-2';
+            [
+                ['in_review', 'Đang xem xét', 'btn-outline-primary'],
+                ['resolved', 'Đã xử lý', 'btn-outline-success'],
+                ['dismissed', 'Không vi phạm', 'btn-outline-secondary']
+            ].forEach(([status, label, style]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `btn btn-sm ${style}`;
+                button.textContent = label;
+                button.addEventListener('click', () => updateModerationReport(report.id, status, note.value, null, button));
+                actions.append(button);
+            });
+            if (report.targetType === 'room') {
+                [
+                    ['hide_room', 'Ẩn tin phòng', 'btn-danger'],
+                    ['restore_room', 'Khôi phục tin phòng', 'btn-outline-warning']
+                ].forEach(([action, label, style]) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = `btn btn-sm ${style}`;
+                    button.textContent = label;
+                    button.addEventListener('click', () => updateModerationReport(report.id, 'resolved', note.value, action, button));
+                    actions.append(button);
+                });
+            }
+            card.append(title, meta, details, history, note, actions);
+            return card;
+        }
+
+        async function updateModerationReport(reportId, status, resolutionNote, action, button) {
+            const feedback = document.getElementById('moderation-feedback');
+            button.disabled = true;
+            try {
+                const response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/moderation/reports/${encodeURIComponent(reportId)}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status, resolutionNote, action })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Không thể cập nhật báo cáo.');
+                feedback.textContent = data.message;
+                feedback.className = 'small mb-3 text-success';
+                await loadModerationQueue();
+            } catch (error) {
+                feedback.textContent = error.message || 'Không thể cập nhật báo cáo.';
+                feedback.className = 'small mb-3 text-danger';
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        document.getElementById('moderation-previous').addEventListener('click', () => {
+            if (moderationPage > 1) {
+                moderationPage -= 1;
+                loadModerationQueue();
+            }
+        });
+        document.getElementById('moderation-next').addEventListener('click', () => {
+            moderationPage += 1;
+            loadModerationQueue();
+        });
+
+    </script>
+</body>
+
+</html>

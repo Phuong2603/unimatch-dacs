@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Đăng tin mới - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .upload-dropzone {
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            background-color: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .upload-dropzone:hover {
+            border-color: #0d6efd;
+            background-color: #eff6ff;
+        }
+
+        /* Ô nhập động thêm mới */
+        .dynamic-item-input {
+            font-size: 0.82rem;
+            height: 30px;
+            border-radius: 6px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            width: 100%;
+        }
+        .dynamic-item-input:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.15);
+            outline: 0;
+        }
+
+        .btn-add-dynamic {
+            font-size: 0.8rem;
+            border-style: dashed !important;
+            transition: all 0.2s;
+        }
+        .btn-add-dynamic:hover {
+            background-color: #eff6ff;
+            color: #0d6efd !important;
+            border-color: #0d6efd !important;
+        }
+
+        .btn-ai-writer {
+            background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            font-size: 0.78rem;
+            transition: all 0.2s ease;
+        }
+        .btn-ai-writer:hover {
+            background: linear-gradient(135deg, #dbeafe 0%, #c7d2fe 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(37, 99, 235, 0.15);
+        }
+
+        .post-verification-badge {
+            display: inline-flex;
+            max-width: 100%;
+            line-height: 1.35;
+            white-space: normal;
+            text-align: left;
+        }
+    </style>
+</head>
+
+<body class="bg-light d-flex flex-column min-vh-100">
+    <!-- Navbar chung -->
+    <div id="navbar-placeholder"></div>
+
+    <div class="container pt-3 pb-4 flex-grow-1" style="max-width: 1050px;">
+
+        <!-- TIÊU ĐỀ TRANG -->
+        <div class="mb-3">
+            <h3 class="fw-bold text-dark mb-1">Đăng tin cho thuê / Tìm ở ghép</h3>
+            <p class="text-muted small mb-0">Tin sẽ hiển thị công khai sau khi đăng. Hãy chỉ đăng thông tin chính xác; tin và quyền cho thuê chưa được UniMatch xác minh.</p>
+        </div>
+
+        <div class="row g-4">
+
+            <!-- CỘT TRÁI: FORM NHẬP LIỆU CHÍNH -->
+            <div class="col-lg-7">
+                <div class="card p-4 shadow-sm border-0 mb-4 h-100 rounded-4">
+                    <h5 class="fw-bold text-dark mb-3">1. Thông tin cơ bản</h5>
+
+                    <div class="mb-3">
+                        <div id="room-role-notice" class="alert alert-info py-2 small d-none"></div>
+                        <label class="form-label small fw-bold text-secondary">Loại tin đăng</label>
+                        <select id="post-type" class="form-select bg-light fw-medium py-2"
+                            style="border-radius: 12px;" onchange="toggleForm()">
+                            <option value="room"> Cho thuê phòng</option>
+                            <option value="mate"> Tìm người ở ghép (Share tiền phòng)</option>
+                        </select>
+                    </div>
+
+                    <!-- FORM 1: CHO THUÊ PHÒNG TRỌ -->
+                    <div id="form-room-section">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary">Tiêu đề bài đăng <span class="text-danger">*</span></label>
+                            <input id="post-title" type="text" class="form-control py-2"
+                                placeholder="VD: Phòng ban công thoáng mát gần ĐH Nguyễn Tất Thành">
+                        </div>
+
+                        <div class="row g-3 mb-2">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-bold text-secondary">Giá cho thuê (VNĐ/tháng) <span class="text-danger">*</span></label>
+                                <input id="post-price" type="number" class="form-control py-2" placeholder="VD: 3500000" oninput="checkPriceGuard()">
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-bold text-secondary">Diện tích (m²)</label>
+                                <input id="post-area" type="number" class="form-control py-2" placeholder="VD: 25">
+                            </div>
+                        </div>
+
+                        <!-- Cảnh báo giá đơn giản, không phải kiểm duyệt tự động. -->
+                        <div id="price-guard-box" class="mb-3 d-none">
+                            <div id="price-guard-alert" class="p-2 px-3 rounded-3 small fw-medium border"></div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary">Địa chỉ chi tiết <span class="text-danger">*</span></label>
+                            <input id="post-address" type="text" class="form-control py-2"
+                                placeholder="Số nhà, Tên đường, Phường/Xã, Quận/Huyện">
+                        </div>
+
+                        <div class="mb-0">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label small fw-bold text-secondary mb-0">Mô tả chi tiết phòng trọ</label>
+                                <button type="button" id="btn-ai-room-desc" class="btn btn-sm rounded-pill px-3 py-1 fw-bold btn-ai-writer" onclick="generateDescriptionDraft('room')">
+                                    <svg class="me-1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
+                                    Tạo bản nháp
+                                </button>
+                            </div>
+                            <textarea id="post-desc" class="form-control" rows="5"
+                                placeholder="Mô tả giờ giấc, nội thất, chi phí điện nước và quy định phòng..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- FORM 2: TÌM NGƯỜI Ở GHÉP -->
+                    <div id="form-mate-section" class="d-none">
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-bold text-secondary">Họ và Tên <span class="text-danger">*</span></label>
+                                <input id="mate-name" type="text" class="form-control py-2" placeholder="VD: Hoàng Minh">
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-bold text-secondary">Ngành học <span class="text-danger">*</span></label>
+                                <input id="mate-major" type="text" class="form-control py-2"
+                                    placeholder="VD: Kỹ thuật phần mềm">
+                            </div>
+                        </div>
+                        <div class="mb-0">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label small fw-bold text-secondary mb-0">Giới thiệu bản thân & Nhu cầu ở ghép</label>
+                                <button type="button" id="btn-ai-mate-bio" class="btn btn-sm rounded-pill px-3 py-1 fw-bold btn-ai-writer" onclick="generateDescriptionDraft('mate')">
+                                    <svg class="me-1" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
+                                    Tạo lời giới thiệu
+                                </button>
+                            </div>
+                            <textarea id="mate-bio" class="form-control" rows="5"
+                                placeholder="VD: Tìm bạn ghép chung phòng Quận 4, tính tình gọn gàng, ngân sách 1.8 - 2.2 triệu/tháng..."></textarea>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: TIỆN ÍCH / THÓI QUEN & HÌNH ẢNH -->
+            <div class="col-lg-5">
+
+                <div class="card p-4 shadow-sm border-0 mb-4 rounded-4">
+                    
+                    <!-- 2.1 TIỆN ÍCH PHÒNG TRỌ -->
+                    <div id="features-room-section">
+                        <h5 class="fw-bold text-dark mb-3">2. Tiện ích có sẵn</h5>
+                        
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="aircon" checked>
+                                    <label class="form-check-label small" for="aircon"> Điều hòa</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="parking" checked>
+                                    <label class="form-check-label small" for="parking"> Để xe free</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="wifi" checked>
+                                    <label class="form-check-label small" for="wifi"> Wifi</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="washer" checked>
+                                    <label class="form-check-label small" for="washer"> Máy giặt</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="time" checked>
+                                    <label class="form-check-label small" for="time"> Giờ tự do</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="pet">
+                                    <label class="form-check-label small" for="pet"> Nuôi thú cưng</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vùng chứa các ô tiện ích do người dùng tự bấm THÊM -->
+                        <div id="dynamic-amenities-container" class="row g-2 mt-1"></div>
+
+                        <div class="mt-3 pt-2 border-top">
+                            <button type="button" class="btn btn-sm btn-outline-secondary w-100 py-1.5 rounded-pill btn-add-dynamic fw-medium"
+                                onclick="addCustomAmenityRow()">
+                                 Thêm tiện ích khác
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2.2 THÓI QUEN / TÍNH CÁCH NGƯỜI Ở GHÉP -->
+                    <div id="features-mate-section" class="d-none">
+                        <h5 class="fw-bold text-dark mb-3">2. Thói quen / Tính cách</h5>
+                        
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="trait-late" checked>
+                                    <label class="form-check-label small" for="trait-late"> Thức khuya</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="trait-early">
+                                    <label class="form-check-label small" for="trait-early"> Dậy sớm</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="trait-clean" checked>
+                                    <label class="form-check-label small" for="trait-clean"> Gọn gàng</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="trait-cook" checked>
+                                    <label class="form-check-label small" for="trait-cook"> Thích nấu ăn</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="trait-quiet" checked>
+                                    <label class="form-check-label small" for="trait-quiet"> Yên tĩnh</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vùng chứa các ô thói quen do người dùng tự bấm THÊM -->
+                        <div id="dynamic-habits-container" class="row g-2 mt-1"></div>
+
+                        <div class="mt-3 pt-2 border-top">
+                            <button type="button" class="btn btn-sm btn-outline-secondary w-100 py-1.5 rounded-pill btn-add-dynamic fw-medium"
+                                onclick="addCustomHabitRow()">
+                                 Thêm thói quen / lối sống khác
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHU VỰC TẢI ẢNH -->
+                <div class="card p-4 shadow-sm border-0 mb-4 rounded-4" id="image-upload-section">
+                    <h5 class="fw-bold text-dark mb-3">3. Hình ảnh thực tế phòng</h5>
+                    <div id="dropzone" class="upload-dropzone" onclick="document.getElementById('file-input').click()">
+                        <div class="upload-icon" aria-hidden="true">
+                            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+                        </div>
+                        <h6 class="fw-bold mb-1">Nhấn để chọn ảnh phòng</h6>
+                        <p class="text-muted small mb-0">Hỗ trợ JPG, PNG (Tối đa 4 ảnh)</p>
+                    </div>
+                    <input id="file-input" type="file" multiple accept="image/*" class="d-none"
+                        onchange="handleFileSelect(event)">
+                    <div id="file-list" class="mt-3 small text-success fw-medium"></div>
+                </div>
+
+                <div class="d-grid">
+                    <button id="btn-submit-post" class="btn btn-primary btn-lg py-3 fw-bold shadow-sm rounded-pill"
+                        onclick="handleSubmitPost()">
+                         Đăng tin ngay
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div id="footer-placeholder" class="mt-auto"></div>
+
+    <!-- Script hệ thống -->
+    <script src="main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        fetch('footer.html').then(res => res.text()).then(data => document.getElementById('footer-placeholder').innerHTML = data).catch(() => {});
+
+        // ========================================================
+        // 1. Cảnh báo giá tham khảo dựa trên ngưỡng cố định.
+        // ========================================================
+        function checkPriceGuard() {
+            const rawPrice = document.getElementById('post-price').value.trim();
+            const box = document.getElementById('price-guard-box');
+            const alertEl = document.getElementById('price-guard-alert');
+
+            if (!rawPrice) {
+                box.classList.add('d-none');
+                return;
+            }
+
+            const num = Number(rawPrice);
+            const formatted = new Intl.NumberFormat('vi-VN').format(num) + ' VNĐ/tháng';
+            box.classList.remove('d-none');
+
+            if (num < 800000) {
+                alertEl.className = 'p-2 px-3 rounded-3 small fw-medium bg-danger-subtle text-danger border border-danger-subtle';
+                alertEl.textContent = `Mức giá ${formatted} thấp hơn ngưỡng tham khảo. Hãy kiểm tra dữ liệu; UniMatch không xác minh hoặc chặn tin dựa trên cảnh báo này.`;
+            } else if (num <= 6500000) {
+                alertEl.className = 'p-2 px-3 rounded-3 small fw-medium bg-success-subtle text-success border border-success-subtle';
+                alertEl.textContent = `Giá ${formatted} nằm trong ngưỡng tham khảo nội bộ; điều này không xác nhận giá thị trường.`;
+            } else {
+                alertEl.className = 'p-2 px-3 rounded-3 small fw-medium bg-warning-subtle text-dark border border-warning-subtle';
+                alertEl.textContent = `Mức giá ${formatted} cao hơn ngưỡng tham khảo nội bộ; hãy tự đối chiếu khu vực và tiện ích.`;
+            }
+        }
+
+        // ========================================================
+        // 2. TẠO BẢN NHÁP MÔ TẢ TỪ CÁC TRƯỜNG ĐÃ NHẬP
+        // ========================================================
+        function getSelectedRoomUtilities() {
+            const list = [];
+            if (document.getElementById('aircon').checked) list.push("Điều hòa máy lạnh");
+            if (document.getElementById('parking').checked) list.push("Chỗ để xe miễn phí");
+            if (document.getElementById('wifi').checked) list.push("Wifi tốc độ cao");
+            if (document.getElementById('washer').checked) list.push("Máy giặt chung");
+            if (document.getElementById('time').checked) list.push("Giờ giấc tự do 24/7");
+            if (document.getElementById('pet').checked) list.push("Cho phép nuôi thú cưng");
+
+            document.querySelectorAll('.dynamic-amenity-item').forEach(item => {
+                const isChecked = item.querySelector('.amenity-dynamic-check').checked;
+                const val = item.querySelector('.amenity-dynamic-val').value.trim();
+                if (isChecked && val) list.push(val);
+            });
+            return list;
+        }
+
+        function getSelectedMateTraits() {
+            const list = [];
+            if (document.getElementById('trait-late').checked) list.push("Thức khuya");
+            if (document.getElementById('trait-early').checked) list.push("Dậy sớm");
+            if (document.getElementById('trait-clean').checked) list.push("Gọn gàng");
+            if (document.getElementById('trait-cook').checked) list.push("Nấu ăn");
+            if (document.getElementById('trait-quiet').checked) list.push("Yên tĩnh");
+
+            document.querySelectorAll('.dynamic-habit-item').forEach(item => {
+                const isChecked = item.querySelector('.habit-dynamic-check').checked;
+                const val = item.querySelector('.habit-dynamic-val').value.trim();
+                if (isChecked && val) list.push(val);
+            });
+            return list;
+        }
+
+        function generateDescriptionDraft(mode) {
+            if (mode === 'room') {
+                const title = document.getElementById('post-title').value.trim() || "Phòng trọ sinh viên tiện nghi";
+                const rawPrice = document.getElementById('post-price').value.trim();
+                const priceText = rawPrice ? new Intl.NumberFormat('vi-VN').format(rawPrice) + "đ/tháng" : "vui lòng bổ sung giá";
+                const area = document.getElementById('post-area').value.trim();
+                const address = document.getElementById('post-address').value.trim();
+                const utils = getSelectedRoomUtilities();
+                const descBox = document.getElementById('post-desc');
+                descBox.value = [
+                    `Tin cho thuê: ${title}${area ? `, diện tích ${area} m²` : ""}.`,
+                    `Địa chỉ: ${address || "vui lòng bổ sung địa chỉ"}.`,
+                    `Giá thuê: ${priceText}.`,
+                    `Tiện ích: ${utils.join(", ") || "vui lòng bổ sung tiện ích hiện có"}.`,
+                    "Vui lòng kiểm tra và bổ sung thông tin chính xác trước khi đăng."
+                ].join("\n");
+
+            } else {
+                const name = document.getElementById('mate-name').value.trim();
+                const major = document.getElementById('mate-major').value.trim();
+                const traits = getSelectedMateTraits();
+                const bioBox = document.getElementById('mate-bio');
+                const details = [];
+                if (name) details.push(`Mình là ${name}`);
+                if (major) details.push(`ngành học ${major}`);
+                if (traits.length) details.push(`lối sống: ${traits.join(", ").toLowerCase()}`);
+                bioBox.value = `${details.join(", ") || "Mình đang tìm người ở ghép"}. Mình muốn trao đổi thêm về nhu cầu, chi phí và quy định sinh hoạt trước khi quyết định.`;
+            }
+        }
+
+        // ========================================================
+        // 3. CÁC HÀM THÊM ĐỘNG DÒNG MỚI
+        // ========================================================
+        function addCustomAmenityRow() {
+            const container = document.getElementById('dynamic-amenities-container');
+            const col = document.createElement('div');
+            col.className = 'col-6 dynamic-amenity-item';
+            col.innerHTML = `
+                <div class="form-check d-flex align-items-center gap-1 p-0">
+                    <input class="form-check-input ms-0 me-1 flex-shrink-0 amenity-dynamic-check" type="checkbox" checked>
+                    <input type="text" class="dynamic-item-input amenity-dynamic-val" placeholder="Tủ lạnh, ban công...">
+                    <button type="button" class="btn btn-link text-danger p-0 ms-1 border-0 text-decoration-none fw-bold" 
+                            onclick="this.closest('.dynamic-amenity-item').remove()" title="Xóa">✕</button>
+                </div>
+            `;
+            container.appendChild(col);
+            col.querySelector('.amenity-dynamic-val').focus();
+        }
+
+        function addCustomHabitRow() {
+            const container = document.getElementById('dynamic-habits-container');
+            const col = document.createElement('div');
+            col.className = 'col-6 dynamic-habit-item';
+            col.innerHTML = `
+                <div class="form-check d-flex align-items-center gap-1 p-0">
+                    <input class="form-check-input ms-0 me-1 flex-shrink-0 habit-dynamic-check" type="checkbox" checked>
+                    <input type="text" class="dynamic-item-input habit-dynamic-val" placeholder="Không hút thuốc...">
+                    <button type="button" class="btn btn-link text-danger p-0 ms-1 border-0 text-decoration-none fw-bold" 
+                            onclick="this.closest('.dynamic-habit-item').remove()" title="Xóa">✕</button>
+                </div>
+            `;
+            container.appendChild(col);
+            col.querySelector('.habit-dynamic-val').focus();
+        }
+
+        // ========================================================
+        // 4. KHỞI TẠO VÀ CHUYỂN ĐỔI FORM
+        // ========================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            if (isLoggedIn !== 'true') {
+                alert(" Vui lòng đăng nhập để sử dụng chức năng Đăng tin!");
+                window.location.href = 'login.html';
+                return;
+            }
+
+            let roles = ['student'];
+            try {
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                if (Array.isArray(user.roles)) roles = user.roles;
+            } catch (error) {
+                console.error('Không thể tải vai trò tài khoản:', error);
+            }
+            const hasLandlordRole = roles.includes('landlord');
+            const hasStudentRole = roles.includes('student');
+            document.querySelector('#post-type option[value="room"]').disabled = !hasLandlordRole;
+            document.querySelector('#post-type option[value="mate"]').disabled = !hasStudentRole;
+            if (!hasLandlordRole || !hasStudentRole) {
+                document.getElementById('post-type').value = hasLandlordRole ? 'room' : 'mate';
+                document.getElementById('room-role-notice').textContent = hasLandlordRole
+                    ? 'Hồ sơ tìm người ở ghép chỉ dành cho tài khoản có vai trò sinh viên/người thuê.'
+                    : 'Chỉ tài khoản có vai trò chủ trọ mới được đăng phòng. Vai trò này được chọn khi tạo tài khoản.';
+                document.getElementById('room-role-notice').classList.remove('d-none');
+                toggleForm();
+            }
+
+            const savedName = localStorage.getItem('userName');
+            const mateNameInput = document.getElementById('mate-name');
+            if (savedName && mateNameInput) {
+                mateNameInput.value = savedName;
+            }
+        });
+
+        function toggleForm() {
+            const type = document.getElementById('post-type').value;
+            const isRoom = (type === 'room');
+
+            document.getElementById('form-room-section').classList.toggle('d-none', !isRoom);
+            document.getElementById('features-room-section').classList.toggle('d-none', !isRoom);
+            document.getElementById('image-upload-section').classList.toggle('d-none', !isRoom);
+
+            document.getElementById('form-mate-section').classList.toggle('d-none', isRoom);
+            document.getElementById('features-mate-section').classList.toggle('d-none', isRoom);
+        }
+
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            const fileListContainer = document.getElementById('file-list');
+            fileListContainer.innerHTML = '';
+            if (files.length > 0) {
+                document.getElementById('dropzone').style.borderColor = '#198754';
+                const imgWrapper = document.createElement('div');
+                imgWrapper.className = 'd-flex gap-2 mt-2 flex-wrap';
+                Array.from(files).forEach(file => {
+                    const imgUrl = URL.createObjectURL(file);
+                    const img = document.createElement('img');
+                    img.src = imgUrl;
+                    img.style.width = '80px';
+                    img.style.height = '80px';
+                    img.style.objectFit = 'cover';
+                    img.className = 'rounded-3 border shadow-sm';
+                    img.onload = () => URL.revokeObjectURL(imgUrl);
+                    imgWrapper.appendChild(img);
+                });
+                fileListContainer.appendChild(imgWrapper);
+                const textInfo = document.createElement('div');
+                textInfo.className = 'mt-2 text-success fw-bold';
+                textInfo.innerHTML = ` Đã chọn ${files.length} ảnh sẵn sàng tải lên!`;
+                fileListContainer.appendChild(textInfo);
+            }
+        }
+
+        // ========================================================
+        // 5. XỬ LÝ SUBMIT LƯU BÀI ĐĂNG
+        // ========================================================
+        function handleSubmitPost() {
+            const type = document.getElementById('post-type').value;
+            const btnSubmit = document.getElementById('btn-submit-post');
+
+            if (localStorage.getItem('isLoggedIn') !== 'true') {
+                alert(" Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!");
+                window.location.href = 'login.html';
+                return;
+            }
+
+            let roles = [];
+            try {
+                roles = JSON.parse(localStorage.getItem('user') || '{}').roles || [];
+            } catch (error) {
+                console.error('Không thể kiểm tra vai trò đăng tin:', error);
+            }
+            if (!Array.isArray(roles) ||
+                (type === 'room' && !roles.includes('landlord')) ||
+                (type === 'mate' && !roles.includes('student'))) {
+                alert(type === 'room'
+                    ? 'Đăng tin phòng chỉ dành cho tài khoản đã chọn vai trò chủ trọ khi đăng ký.'
+                    : 'Tạo hồ sơ ở ghép chỉ dành cho tài khoản đã chọn vai trò sinh viên/người thuê khi đăng ký.');
+                return;
+            }
+
+            if (type === 'room') {
+                const title = document.getElementById('post-title').value.trim();
+                const price = document.getElementById('post-price').value.trim();
+                const area = document.getElementById('post-area').value.trim();
+                const address = document.getElementById('post-address').value.trim();
+                const desc = document.getElementById('post-desc').value.trim();
+
+                if (!title || !price || !address) {
+                    return alert(' Vui lòng điền đầy đủ Tiêu đề, Giá tiền và Địa chỉ phòng!');
+                }
+
+                // Xác nhận thêm khi mức giá thấp; đây không phải bộ lọc hay xác minh giá.
+                if (Number(price) < 500000) {
+                    const confirmLow = confirm("Giá phòng dưới 500.000đ/tháng. Bạn có muốn quay lại kiểm tra giá trước khi đăng không?");
+                    if (confirmLow) {
+                        document.getElementById('post-price').focus();
+                        return;
+                    }
+                }
+
+                btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Đang tải ảnh và đăng tin...';
+                btnSubmit.disabled = true;
+
+                let utilitiesList = [];
+                if (document.getElementById('aircon').checked) utilitiesList.push(" Điều hòa");
+                if (document.getElementById('parking').checked) utilitiesList.push(" Để xe");
+                if (document.getElementById('wifi').checked) utilitiesList.push(" Wifi");
+                if (document.getElementById('washer').checked) utilitiesList.push(" Máy giặt");
+                if (document.getElementById('time').checked) utilitiesList.push(" Tự do");
+                if (document.getElementById('pet').checked) utilitiesList.push(" Nuôi thú cưng");
+
+                document.querySelectorAll('.dynamic-amenity-item').forEach(item => {
+                    const isChecked = item.querySelector('.amenity-dynamic-check').checked;
+                    const val = item.querySelector('.amenity-dynamic-val').value.trim();
+                    if (isChecked && val) {
+                        utilitiesList.push(` ${val}`);
+                    }
+                });
+
+                const formData = new FormData();
+                formData.append('title', title);
+                formData.append('price', new Intl.NumberFormat('vi-VN').format(price) + "đ");
+                formData.append('address', " " + address);
+                if (area) formData.append('area', `${area} m²`);
+                if (desc) formData.append('description', desc);
+                formData.append('utilities', utilitiesList.join(','));
+
+                const fileInput = document.getElementById('file-input');
+                if (fileInput.files.length > 0) {
+                    for (let i = 0; i < fileInput.files.length; i++) {
+                        formData.append('images', fileInput.files[i]);
+                    }
+                }
+
+                fetch('http://localhost:3000/api/rooms', {
+                    method: 'POST',
+                    headers: {  },
+                    body: formData
+                })
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Không thể đăng phòng trọ');
+                    alert(' Chúc mừng! Tin đăng phòng của bạn đã hiển thị công khai trên hệ thống.');
+                    window.location.href = 'my_posts.html';
+                })
+                .catch(error => {
+                    alert(' Lỗi: ' + error.message);
+                    btnSubmit.innerHTML = ' Đăng tin ngay';
+                    btnSubmit.disabled = false;
+                });
+
+            } else {
+                // ĐĂNG HỒ SƠ TÌM BẠN Ở GHÉP
+                const name = document.getElementById('mate-name').value.trim();
+                const major = document.getElementById('mate-major').value.trim();
+                const bio = document.getElementById('mate-bio').value.trim();
+
+                if (!name || !major) {
+                    return alert(' Vui lòng điền đủ Họ tên và Ngành học!');
+                }
+
+                btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Đang lưu hồ sơ...';
+                btnSubmit.disabled = true;
+
+                const traitsList = getSelectedMateTraits();
+
+                // Lưu luôn thói quen của mình vào LocalStorage để thuật toán Matching dùng đối chiếu
+                localStorage.setItem('unimatch_my_habits', JSON.stringify(traitsList));
+
+                const nameParts = name.split(' ');
+                const avatarText = nameParts.length >= 2 
+                    ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase() 
+                    : name.substring(0, 2).toUpperCase();
+                const colors = ['bg-primary', 'bg-success', 'bg-danger', 'bg-warning', 'bg-info'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+                const newMateData = {
+                    name: name,
+                    major: major,
+                    icon: "",
+                    avatarText: avatarText,
+                    avatarColor: randomColor,
+                    bio: bio || `Sinh viên ngành ${major} tìm bạn ở ghép hợp tính quanh trường NTTU.`,
+                    traits: traitsList
+                };
+
+                fetch('http://localhost:3000/api/mates', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(newMateData)
+                })
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.message || 'Không thể đăng hồ sơ ghép');
+                    alert(' Chúc mừng! Hồ sơ tìm bạn ghép của bạn đã được đăng tải thành công!');
+                    window.location.href = 'my_posts.html?tab=mates';
+                })
+                .catch(error => {
+                    alert(' Lỗi kết nối: ' + error.message);
+                    btnSubmit.innerHTML = ' Đăng tin ngay';
+                    btnSubmit.disabled = false;
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="api-client.js"></script>
+    <title>Chi tiết phòng trọ - UniMatch</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .star-item {
+            cursor: pointer;
+            transition: transform 0.15s ease;
+            user-select: none;
+            display: inline-block;
+        }
+
+        .star-item:hover {
+            transform: scale(1.25);
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <!-- Navbar chung -->
+    <div id="navbar-placeholder"></div>
+
+    <div class="container py-4" style="max-width: 1100px;">
+
+        <!-- Nút quay lại -->
+        <button class="btn btn-light mb-4 shadow-sm fw-bold rounded-pill px-4"
+            onclick="window.location.href='dashboard.html'">
+            Quay lại Bảng tin
+        </button>
+
+        <!-- Trạng thái Loading chờ tải dữ liệu -->
+        <div id="loading-spinner" class="text-center my-5">
+            <h4 class="text-muted"> Đang tải thông tin phòng...</h4>
+        </div>
+
+        <!-- Nội dung chính (Sẽ hiển thị sau khi API tải xong) -->
+        <div class="row g-4" id="room-content" style="display: none;">
+
+            <!-- CỘT TRÁI: HÌNH ẢNH, CHI TIẾT, BẢN ĐỒ & ĐÁNH GIÁ -->
+            <div class="col-lg-7">
+
+                <!-- Ảnh chính -->
+                <div class="mb-3 position-relative">
+                    <img id="main-photo" src="" class="main-room-img w-100 rounded-4 shadow-sm"
+                        style="height: 400px; object-fit: cover;" alt="Phòng trọ">
+                    <span id="room-status-badge"
+                        class="position-absolute top-0 start-0 m-3 badge bg-danger px-3 py-2 rounded-pill fs-6 shadow d-none">
+                        Phòng đã cho thuê
+                    </span>
+                </div>
+
+                <!-- Khu vực 4 ảnh nhỏ -->
+                <div class="row g-2 mb-4 d-none" id="thumbnail-container"></div>
+
+                <!-- Thông tin & Mô tả -->
+                <div class="card p-4 shadow-sm border-0 mb-4 rounded-4">
+                    <h3 id="room-title" class="fw-bold text-dark mb-2">Đang tải tiêu đề...</h3>
+                    <p id="room-address" class="text-muted small mb-3"> Đang tải địa chỉ...</p>
+                    <hr>
+                    <h5 class="fw-bold mb-3">Mô tả chi tiết</h5>
+                    <p id="room-description" class="text-secondary" style="line-height: 1.7; white-space: pre-line;">
+                        Đang tải mô tả phòng...
+                    </p>
+                </div>
+
+                <!-- Tiện ích đi kèm -->
+                <div class="card p-4 shadow-sm border-0 mb-4 rounded-4">
+                    <h5 class="fw-bold mb-3">Tiện ích đi kèm</h5>
+                    <div class="row g-3" id="room-utilities">
+                        <!-- Tiện ích được render qua JS -->
+                    </div>
+                </div>
+
+                <!-- Bản đồ Google Maps -->
+                <div class="card p-4 shadow-sm border-0 mb-4 rounded-4">
+                    <h5 class="fw-bold mb-2"> Vị trí trên bản đồ</h5>
+                    <p class="text-secondary small mb-4">
+                        Khu vực xung quanh địa chỉ phòng trọ <br>
+                        <span class="text-primary fw-medium"> Vị trí rất thuận lợi cho việc di chuyển đến
+                            trường</span>
+                    </p>
+                    <div class="rounded-4 overflow-hidden shadow-sm" style="height: 300px; width: 100%;">
+                        <iframe id="room-map-iframe"
+                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.639739556272!2d106.70282117480467!3d10.762226889386343!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f6c0d8dfbb1%3A0x6b8bc00947752e27!2zVHLGsOG7nW5nIMSQ4bqhaSBo4buNYyBOZ3V54buFbiBU4bqldCBUaMOgbmg!5e0!3m2!1svi!2s!4v1700000000000!5m2!1svi!2s"
+                            width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    </div>
+                </div>
+
+                <!-- ================= PHẦN ĐÁNH GIÁ (DATABASE DRIVEN) ================= -->
+                <div class="card p-4 shadow-sm border-0 mb-4 rounded-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                        <h5 class="fw-bold mb-0">Đánh giá từ người thuê <span id="review-count"
+                                class="text-muted fs-6 fw-normal">(0)</span></h5>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fs-5 text-warning" id="rating-stars-summary"></span>
+                            <span class="fw-bold fs-4 text-dark" id="rating-score-summary"></span>
+                        </div>
+                    </div>
+
+                    <!-- Danh sách các bài đánh giá từ MongoDB -->
+                    <div id="reviews-list"></div>
+
+                    <div class="mt-3 text-center">
+                        <button class="btn btn-outline-primary w-100 fw-bold rounded-pill py-2 shadow-sm"
+                            onclick="openReviewModal()"> Viết đánh giá của bạn</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- CỘT PHẢI: GIÁ CẢ & CHỦ TRỌ (STICKY) -->
+            <div class="col-lg-5">
+                <div class="sticky-top" style="top: 20px;">
+                    <!-- Card giá -->
+                    <div class="card p-4 shadow-sm border-0 mb-4 rounded-4">
+                        <div class="mb-3">
+                            <span class="text-muted small">Giá thuê hàng tháng</span>
+                            <h2 id="room-price" class="text-primary fw-bold mb-0">Đang tải...</h2>
+                        </div>
+
+                        <div class="bg-light p-3 rounded-3 small text-secondary mb-4">
+                            <div> <strong>Điện:</strong> 3.500đ / kWh</div>
+                            <div class="mt-1"> <strong>Nước:</strong> 100.000đ / người</div>
+                            <div class="mt-1"> <strong>Xe máy:</strong> Miễn phí hoàn toàn</div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button id="btn-chat-owner"
+                                class="btn btn-primary btn-lg fw-bold rounded-pill py-3 shadow-sm">
+                                <svg class="me-2" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                    stroke-linejoin="round" aria-hidden="true">
+                                    <path
+                                        d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4v-4.5a2.5 2.5 0 0 1-1-2z" />
+                                    <path d="M8 8h8M8 12h5" />
+                                </svg>
+                                Nhắn tin trao đổi ngay
+                            </button>
+                            <button id="btn-request-viewing" type="button"
+                                class="btn btn-outline-primary btn-lg fw-semibold rounded-pill py-2"
+                                onclick="openViewingRequest()">
+                                Đặt lịch xem phòng
+                            </button>
+                            <button id="btn-save-room"
+                                class="btn btn-outline-secondary btn-lg fw-medium rounded-pill py-2"
+                                onclick="toggleSaveRoom()">
+                                <svg class="me-2" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                                    stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4z" />
+                                </svg>
+                                Lưu vào danh sách
+                            </button>
+                            <button id="btn-report-room" type="button"
+                                class="btn btn-link btn-sm text-muted text-decoration-none" onclick="reportRoom()">
+                                Báo cáo tin này
+                            </button>
+                            <button id="btn-report-owner" type="button"
+                                class="btn btn-link btn-sm text-muted text-decoration-none" onclick="reportRoomOwner()">
+                                Báo cáo tài khoản chủ phòng
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card thông tin chủ phòng -->
+                    <div class="card p-4 shadow-sm border-0 rounded-4">
+                        <h5 class="fw-bold mb-3">Thông tin chủ phòng</h5>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm"
+                                id="owner-avatar" style="width: 55px; height: 55px;">TL</div>
+                            <div>
+                                <h6 class="fw-bold mb-1" id="owner-name-display">
+                                    Trần Thu Lan
+                                    <span
+                                        class="badge bg-warning-subtle text-warning-emphasis ms-1 border border-warning-subtle rounded-pill"
+                                        style="font-size: 0.65rem;">Danh tính chưa xác minh</span>
+                                </h6>
+                                <p class="text-muted small mb-0">Tham gia UniMatch từ: Tháng 05/2026</p>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-warning-subtle text-warning-emphasis p-2.5 rounded-3 text-center small fw-medium border border-warning-subtle">
+                            Email trường (nếu có) chỉ được kiểm tra định dạng demo; danh tính và quyền cho thuê chưa
+                            được xác minh. Hãy tự kiểm tra thông tin và xem phòng trước khi giao dịch.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= MODAL ĐẶT LỊCH XEM PHÒNG ================= -->
+    <div class="modal fade" id="viewingRequestModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="viewing-request-form">
+                    <div class="modal-header border-bottom px-4 py-3">
+                        <h5 class="modal-title fw-bold">Đặt lịch xem phòng</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body px-4">
+                        <p class="small text-muted">Chọn thời gian trong 30 ngày tới. Chủ trọ sẽ xác nhận hoặc đề xuất
+                            giờ khác. Lịch xem dự kiến kéo dài 60 phút.</p>
+                        <label for="viewing-requested-at" class="form-label small fw-semibold">Ngày và giờ muốn
+                            xem</label>
+                        <input id="viewing-requested-at" name="requestedAt" type="datetime-local"
+                            class="form-control mb-3" required>
+                        <label for="viewing-tenant-note" class="form-label small fw-semibold">Ghi chú (không bắt
+                            buộc)</label>
+                        <textarea id="viewing-tenant-note" name="note" class="form-control" rows="3" maxlength="500"
+                            placeholder="Ví dụ: Tôi muốn xem phòng sau giờ học."></textarea>
+                        <div id="viewing-request-feedback" class="small mt-3" role="status" aria-live="polite"></div>
+                    </div>
+                    <div class="modal-footer border-top px-4 py-3">
+                        <a href="rentals.html#viewings" class="small text-decoration-none me-auto">Xem lịch đã đặt</a>
+                        <button type="button" class="btn btn-outline-secondary rounded-pill"
+                            data-bs-dismiss="modal">Đóng</button>
+                        <button id="viewing-request-submit" type="submit" class="btn btn-primary rounded-pill px-4">Gửi
+                            yêu cầu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL VIẾT ĐÁNH GIÁ PHÒNG TRỌ ================= -->
+    <div class="modal fade" id="reviewModal" tabindex="-1" aria-hidden="true" style="z-index: 1060;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-bottom px-4 pt-3 pb-3 bg-light">
+                    <h5 class="modal-title fw-bold text-dark fs-6"> Viết đánh giá phòng trọ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4 py-3">
+                    <!-- Chọn số sao -->
+                    <div class="mb-3 text-center">
+                        <label class="form-label small fw-bold text-muted d-block">MỨC ĐỘ HÀI LÒNG CỦA BẠN</label>
+                        <div class="fs-2 d-flex justify-content-center gap-2 user-select-none" id="star-rating">
+                            <span class="star-item" style="color: #ffc107;" onclick="setRating(1)">★</span>
+                            <span class="star-item" style="color: #ffc107;" onclick="setRating(2)">★</span>
+                            <span class="star-item" style="color: #ffc107;" onclick="setRating(3)">★</span>
+                            <span class="star-item" style="color: #ffc107;" onclick="setRating(4)">★</span>
+                            <span class="star-item" style="color: #ffc107;" onclick="setRating(5)">★</span>
+                        </div>
+                        <small id="rating-text" class="text-primary fw-bold">5/5 - Rất tuyệt vời</small>
+                    </div>
+
+                    <!-- Nhập nhận xét -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">NỘI DUNG NHẬN XÉT</label>
+                        <textarea id="review-comment" class="form-control rounded-3" rows="4"
+                            placeholder="Chia sẻ trải nghiệm thực tế về phòng trọ, an ninh, chủ nhà, tiện ích..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top py-2 px-4 bg-light">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-bold"
+                        data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" id="btn-submit-review"
+                        class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-sm" onclick="submitReview()">
+                        Đăng đánh giá
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER PLACEHOLDER -->
+    <div id="footer-placeholder"></div>
+
+    <!-- SCRIPTS HỖ TRỢ -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="main.js"></script>
+
+    <script>
+        fetch('footer.html')
+            .then(res => res.text())
+            .then(data => document.getElementById('footer-placeholder').innerHTML = data)
+            .catch(() => { });
+
+        function changeMainImage(element, newSrc) {
+            document.getElementById('main-photo').src = newSrc;
+            document.querySelectorAll('.thumb-img').forEach(img => {
+                img.classList.remove('border', 'border-2', 'border-primary');
+                img.style.opacity = '0.6';
+            });
+            element.classList.add('border', 'border-2', 'border-primary');
+            element.style.opacity = '1';
+        }
+
+        let currentRoomOwnerId = '';
+        let currentRoomId = '';
+
+        function reportRoom() {
+            const roomId = new URLSearchParams(window.location.search).get('id');
+            if (!roomId) return;
+            openReportForm('room', roomId);
+        }
+
+        function reportRoomOwner() {
+            if (!currentRoomOwnerId) {
+                alert('Không tìm thấy tài khoản chủ phòng để báo cáo.');
+                return;
+            }
+            openReportForm('user', currentRoomOwnerId);
+        }
+
+        function openReportForm(targetType, targetId) {
+            const helpUrl = new URL('help.html', window.location.href);
+            helpUrl.searchParams.set('tab', 'scam');
+            helpUrl.searchParams.set('reportType', targetType);
+            helpUrl.searchParams.set('id', targetId);
+            window.location.href = helpUrl.toString();
+        }
+
+        function toLocalDateTimeValue(date) {
+            const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
+            return localDate.toISOString().slice(0, 16);
+        }
+
+        function openViewingRequest() {
+            if (localStorage.getItem('isLoggedIn') !== 'true') {
+                if (window.confirm('Bạn cần đăng nhập để đặt lịch xem phòng. Chuyển đến trang đăng nhập?')) {
+                    window.location.href = 'login.html';
+                }
+                return;
+            }
+            if (currentRoomOwnerId && currentRoomOwnerId === localStorage.getItem('userId')) {
+                alert('Bạn không thể tự đặt lịch xem phòng của mình.');
+                return;
+            }
+            const form = document.getElementById('viewing-request-form');
+            const minimum = new Date(Date.now() + 15 * 60 * 1000);
+            const maximum = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+            form.elements.requestedAt.min = toLocalDateTimeValue(minimum);
+            form.elements.requestedAt.max = toLocalDateTimeValue(maximum);
+            document.getElementById('viewing-request-feedback').textContent = '';
+            document.getElementById('viewing-request-feedback').className = 'small mt-3';
+            const modalElement = document.getElementById('viewingRequestModal');
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        }
+
+        document.getElementById('viewing-request-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const feedback = document.getElementById('viewing-request-feedback');
+            const submitButton = document.getElementById('viewing-request-submit');
+            const requestedAt = new Date(form.elements.requestedAt.value);
+            if (Number.isNaN(requestedAt.getTime())) {
+                feedback.className = 'small mt-3 text-danger';
+                feedback.textContent = 'Vui lòng chọn ngày giờ xem phòng hợp lệ.';
+                return;
+            }
+
+            submitButton.disabled = true;
+            feedback.className = 'small mt-3 text-muted';
+            feedback.textContent = 'Đang gửi yêu cầu...';
+            try {
+                const response = await fetch(`${window.UNIMATCH_API_BASE_URL}/api/rooms/${encodeURIComponent(currentRoomId)}/viewings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        requestedAt: requestedAt.toISOString(),
+                        note: form.elements.note.value.trim()
+                    })
+                });
+                let data;
+                try {
+                    data = await response.json();
+                } catch {
+                    throw new Error('Máy chủ trả về phản hồi không hợp lệ.');
+                }
+                if (!response.ok) throw new Error(data.message || `Không thể đặt lịch (${response.status}).`);
+                feedback.className = 'small mt-3 text-success';
+                feedback.textContent = data.message;
+                form.reset();
+            } catch (error) {
+                feedback.className = 'small mt-3 text-danger';
+                feedback.textContent = error.message || 'Không thể đặt lịch xem phòng lúc này.';
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+
+        function toggleSaveRoom() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+
+            if (!isLoggedIn) {
+                const wantToLogin = window.confirm(" Tính năng này yêu cầu đăng nhập. Bạn có muốn chuyển sang trang Đăng nhập ngay bây giờ không?");
+                if (wantToLogin) window.location.href = "login.html";
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomId = urlParams.get('id');
+            currentRoomId = roomId || '';
+            const btnSave = document.getElementById('btn-save-room');
+
+            if (!roomId) return alert(" Lỗi: Không tìm thấy ID phòng!");
+
+            btnSave.innerHTML = ' Đang xử lý...';
+
+            fetch(`http://localhost:3000/api/users/toggle-save/${roomId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error(`Lưu phòng thất bại (${res.status}).`);
+                    return res.json();
+                })
+                .then(data => {
+                    if (typeof data.isSaved !== 'boolean') {
+                        throw new Error('Phản hồi trạng thái lưu phòng không hợp lệ.');
+                    }
+                    if (data.isSaved) {
+                        btnSave.innerHTML = ' Đã lưu tin';
+                        btnSave.classList.remove('btn-outline-secondary', 'text-dark');
+                        btnSave.classList.add('btn-danger', 'text-white');
+                    } else {
+                        btnSave.innerHTML = ' Lưu vào danh sách';
+                        btnSave.classList.remove('btn-danger', 'text-white');
+                        btnSave.classList.add('btn-outline-secondary', 'text-dark');
+                    }
+
+                    let savedRooms = JSON.parse(localStorage.getItem('savedRooms') || '[]');
+                    if (data.isSaved) {
+                        if (!savedRooms.includes(roomId)) savedRooms.push(roomId);
+                    } else {
+                        savedRooms = savedRooms.filter(id => id !== roomId);
+                    }
+                    localStorage.setItem('savedRooms', JSON.stringify(savedRooms));
+                })
+                .catch(err => {
+                    alert(" Lỗi kết nối máy chủ!");
+                    console.error(err);
+                });
+        }
+
+        // ========================================================
+        // LOGIC ĐÁNH GIÁ (REVIEWS) KẾT NỐI MONGODB ATLAS THẬT
+        // ========================================================
+        let currentRating = 5;
+
+        function openReviewModal() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                const wantLogin = window.confirm(" Bạn cần đăng nhập tài khoản để viết đánh giá. Chuyển sang trang Đăng nhập nhé?");
+                if (wantLogin) window.location.href = 'login.html';
+                return;
+            }
+
+            const modalEl = document.getElementById('reviewModal');
+            if (modalEl) {
+                const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                modal.show();
+            }
+        }
+
+        function setRating(stars) {
+            currentRating = stars;
+            const starSpans = document.querySelectorAll('#star-rating .star-item');
+            const texts = ["1/5 - Kém", "2/5 - Tạm được", "3/5 - Bình thường", "4/5 - Hài lòng", "5/5 - Rất tuyệt vời"];
+
+            starSpans.forEach((span, index) => {
+                span.style.color = (index < stars) ? '#ffc107' : '#dee2e6';
+            });
+            document.getElementById('rating-text').innerText = texts[stars - 1];
+        }
+
+        function renderReviewsList(reviews) {
+            const reviewsList = document.getElementById('reviews-list');
+            const countEl = document.getElementById('review-count');
+            const scoreSummary = document.getElementById('rating-score-summary');
+            const starsSummary = document.getElementById('rating-stars-summary');
+            if (!reviewsList) return;
+
+            const currentUserId = localStorage.getItem('userId') || '';
+
+            if (!reviews || reviews.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'text-center py-4 text-muted small';
+                emptyState.textContent = 'Chưa có đánh giá nào cho căn phòng này. Hãy là người đầu tiên để lại nhận xét!';
+                reviewsList.replaceChildren(emptyState);
+                if (countEl) countEl.innerText = `(0)`;
+                if (starsSummary) {
+                    starsSummary.className = 'badge bg-light text-secondary border fw-normal px-2.5 py-1.5';
+                    starsSummary.textContent = 'Chưa có đánh giá';
+                }
+                if (scoreSummary) scoreSummary.innerText = ``;
+                return;
+            }
+
+            if (countEl) countEl.innerText = `(${reviews.length})`;
+
+            const totalScore = reviews.reduce((sum, r) => sum + (Number(r.rating) || 5), 0);
+            const avgScore = (totalScore / reviews.length).toFixed(1);
+            const roundedStars = Math.round(Number(avgScore));
+
+            if (scoreSummary) scoreSummary.innerText = avgScore;
+            if (starsSummary) {
+                starsSummary.className = "fs-5 text-warning";
+                starsSummary.textContent = '★'.repeat(roundedStars) + '☆'.repeat(5 - roundedStars);
+            }
+
+            const reviewItems = reviews.map((rev) => {
+                const name = typeof rev.userName === 'string' ? rev.userName : 'Người dùng';
+                const parts = name.trim().split(' ');
+                const initials = parts.length >= 2
+                    ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+                    : name.substring(0, 2).toUpperCase();
+                const dateStr = rev.createdAt
+                    ? new Date(rev.createdAt).toLocaleDateString('vi-VN')
+                    : 'Gần đây';
+                const starsCount = Math.max(1, Math.min(5, Number(rev.rating) || 1));
+                const item = document.createElement('div');
+                item.className = 'mb-4 pb-4 border-bottom';
+
+                const header = document.createElement('div');
+                header.className = 'd-flex align-items-center justify-content-between mb-2';
+                const identity = document.createElement('div');
+                identity.className = 'd-flex align-items-center gap-3';
+                const avatar = document.createElement('div');
+                avatar.className = 'rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold small shadow-sm';
+                avatar.style.width = '42px';
+                avatar.style.height = '42px';
+                avatar.textContent = initials;
+                const details = document.createElement('div');
+                const nameEl = document.createElement('h6');
+                nameEl.className = 'fw-bold mb-0 text-dark small';
+                nameEl.textContent = name;
+                const badge = document.createElement('span');
+                badge.className = 'badge bg-warning-subtle text-warning-emphasis ms-1';
+                badge.style.fontSize = '0.65rem';
+                badge.textContent = 'Giao dịch chưa xác minh';
+                nameEl.append(badge);
+
+                const meta = document.createElement('div');
+                meta.className = 'd-flex align-items-center gap-2';
+                const date = document.createElement('span');
+                date.className = 'text-muted';
+                date.style.fontSize = '0.75rem';
+                date.textContent = dateStr;
+                meta.append(date);
+                if (currentUserId && String(rev.userId || '') === currentUserId) {
+                    const deleteButton = document.createElement('button');
+                    deleteButton.type = 'button';
+                    deleteButton.className = 'btn btn-sm btn-link text-danger p-0 text-decoration-none fw-bold';
+                    deleteButton.style.fontSize = '0.75rem';
+                    deleteButton.textContent = 'Xóa';
+                    deleteButton.addEventListener('click', () => deleteReview(rev._id));
+                    meta.append(deleteButton);
+                }
+                details.append(nameEl, meta);
+                identity.append(avatar, details);
+
+                const stars = document.createElement('div');
+                stars.className = 'text-warning small fs-6';
+                stars.textContent = '★'.repeat(starsCount) + '☆'.repeat(5 - starsCount);
+                header.append(identity, stars);
+
+                const comment = document.createElement('p');
+                comment.className = 'text-secondary small mb-0 lh-base';
+                comment.textContent = typeof rev.comment === 'string' ? rev.comment : '';
+                item.append(header, comment);
+                return item;
+            });
+            reviewsList.replaceChildren(...reviewItems);
+        }
+
+        function submitReview() {
+            const commentInput = document.getElementById('review-comment');
+            const comment = commentInput.value.trim();
+
+            if (!comment) {
+                alert(" Vui lòng nhập nội dung đánh giá của bạn!");
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomId = urlParams.get('id');
+            if (localStorage.getItem('isLoggedIn') !== 'true') {
+                alert('Vui lòng đăng nhập để gửi đánh giá.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('btn-submit-review');
+            submitBtn.innerText = ' Đang lưu...';
+            submitBtn.disabled = true;
+
+            fetch(`http://localhost:3000/api/rooms/${roomId}/reviews`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    rating: currentRating,
+                    comment: comment
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    submitBtn.innerText = 'Đăng đánh giá';
+                    submitBtn.disabled = false;
+
+                    if (data.success && data.reviews) {
+                        renderReviewsList(data.reviews);
+                        commentInput.value = '';
+                        setRating(5);
+                        const modalEl = document.getElementById('reviewModal');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                    } else {
+                        alert(" Lỗi: " + (data.message || "Không thể lưu đánh giá"));
+                    }
+                })
+                .catch(err => {
+                    submitBtn.innerText = 'Đăng đánh giá';
+                    submitBtn.disabled = false;
+                    console.error("Lỗi gửi review:", err);
+                    alert(" Lỗi kết nối tới máy chủ!");
+                });
+        }
+
+        function deleteReview(reviewId) {
+            const confirmDelete = window.confirm(" Bạn có chắc chắn muốn xóa bài đánh giá này không?");
+            if (!confirmDelete) return;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomId = urlParams.get('id');
+
+            fetch(`http://localhost:3000/api/rooms/${roomId}/reviews/${reviewId}`, {
+                method: 'DELETE',
+                headers: {
+                }
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.reviews) {
+                        renderReviewsList(data.reviews);
+                    } else {
+                        alert(" Lỗi: " + (data.message || "Không thể xóa đánh giá!"));
+                    }
+                })
+                .catch(err => {
+                    console.error("Lỗi xóa review:", err);
+                    alert(" Lỗi kết nối tới máy chủ!");
+                });
+        }
+
+        // ========================================================
+        // TẢI CHI TIẾT PHÒNG TỪ API KHI MỞ TRANG
+        // ========================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomId = urlParams.get('id');
+            currentRoomId = roomId || '';
+
+            const loadingSpinner = document.getElementById('loading-spinner');
+            const roomContent = document.getElementById('room-content');
+            const btnSave = document.getElementById('btn-save-room');
+
+            if (!roomId) {
+                loadingSpinner.innerHTML = '<h4 class="text-danger"> Lỗi: Không tìm thấy mã phòng! (Vui lòng vào Bảng tin chọn phòng)</h4>';
+                return;
+            }
+
+            if (localStorage.getItem('isLoggedIn') === 'true') {
+                btnSave.disabled = true;
+                fetch('http://localhost:3000/api/users/saved-rooms')
+                    .then(res => {
+                        if (!res.ok) throw new Error(`Tải trạng thái yêu thích thất bại (${res.status}).`);
+                        return res.json();
+                    })
+                    .then(rooms => {
+                        if (!Array.isArray(rooms)) throw new Error('Dữ liệu danh sách yêu thích không hợp lệ.');
+                        const isSaved = rooms.some(room => room && room._id === roomId);
+                        btnSave.innerHTML = isSaved ? ' Đã lưu tin' : ' Lưu vào danh sách';
+                        btnSave.classList.toggle('btn-danger', isSaved);
+                        btnSave.classList.toggle('text-white', isSaved);
+                        btnSave.classList.toggle('btn-outline-secondary', !isSaved);
+                        btnSave.classList.toggle('text-dark', !isSaved);
+                        btnSave.disabled = false;
+                    })
+                    .catch(error => {
+                        console.error('Không thể tải trạng thái yêu thích:', error);
+                        alert('Không thể tải trạng thái yêu thích của phòng. Vui lòng tải lại trang.');
+                    });
+            }
+
+            fetch(`http://localhost:3000/api/rooms/${roomId}`)
+                .then(res => {
+                    if (!res.ok) throw new Error("Không tìm thấy phòng!");
+                    return res.json();
+                })
+                .then(room => {
+                    currentRoomOwnerId = room.author && typeof room.author._id === 'string'
+                        ? room.author._id
+                        : '';
+                    const isSafeImageUrl = (value) => typeof value === 'string'
+                        && /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\//.test(value);
+                    const mainPhoto = document.getElementById('main-photo');
+                    mainPhoto.src = isSafeImageUrl(room.image)
+                        ? room.image
+                        : 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?w=800';
+
+                    // Xử lý 4 ảnh nhỏ
+                    const thumbnailContainer = document.getElementById('thumbnail-container');
+                    if (room.images && room.images.length > 0) {
+                        thumbnailContainer.classList.remove('d-none');
+                        thumbnailContainer.innerHTML = '';
+                        const thumbnailRows = room.images.filter(isSafeImageUrl).slice(0, 4).map((imgUrl, index) => {
+                            const column = document.createElement('div');
+                            column.className = 'col-3';
+                            const image = document.createElement('img');
+                            image.src = imgUrl;
+                            image.alt = `Ảnh phòng ${index + 1}`;
+                            image.className = 'thumb-img w-100 rounded-3';
+                            image.style.cssText = `height: 80px; object-fit: cover; cursor: pointer; opacity: ${index === 0 ? '1' : '0.6'}; transition: 0.2s;`;
+                            if (index === 0) image.classList.add('border', 'border-2', 'border-primary');
+                            image.addEventListener('click', () => changeMainImage(image, imgUrl));
+                            column.append(image);
+                            return column;
+                        });
+                        thumbnailContainer.replaceChildren(...thumbnailRows);
+                        if (thumbnailRows.length === 0) thumbnailContainer.classList.add('d-none');
+                    } else {
+                        thumbnailContainer.classList.add('d-none');
+                    }
+
+                    // Render thông tin cơ bản
+                    document.getElementById('room-title').innerText = room.title;
+                    const cleanAddr = (room.address || '').replace(/^\s*/, '');
+                    document.getElementById('room-address').innerText = ` ${cleanAddr}`;
+                    const priceContainer = document.getElementById('room-price');
+                    const priceAmount = document.createElement('span');
+                    priceAmount.textContent = room.price || 'Liên hệ';
+                    const pricePeriod = document.createElement('span');
+                    pricePeriod.className = 'fs-6 text-muted fw-normal';
+                    pricePeriod.textContent = '/tháng';
+                    priceContainer.replaceChildren(priceAmount, document.createTextNode(' '), pricePeriod);
+
+                    // Render mô tả chi tiết nếu có
+                    if (room.description && room.description.trim() !== '') {
+                        document.getElementById('room-description').innerText = room.description;
+                    }
+
+                    // Cập nhật bản đồ Google Maps theo đúng địa chỉ phòng
+                    const mapIframe = document.getElementById('room-map-iframe');
+                    if (mapIframe && cleanAddr) {
+                        mapIframe.src = `https://maps.google.com/maps?q=${encodeURIComponent(cleanAddr + ', TP. Hồ Chí Minh')}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+                    }
+
+                    // Render tiện ích
+                    const utilitiesContainer = document.getElementById('room-utilities');
+                    utilitiesContainer.innerHTML = '';
+                    if (room.utilities && room.utilities.length > 0) {
+                        room.utilities.forEach(util => {
+                            const item = document.createElement('div');
+                            item.className = 'col-6 col-md-4 d-flex align-items-center';
+                            const label = document.createElement('span');
+                            label.className = 'fw-medium text-dark';
+                            label.textContent = String(util);
+                            item.append(label);
+                            utilitiesContainer.append(item);
+                        });
+                    }
+
+                    // Render thông tin chủ trọ
+                    const ownerName = (room.author && room.author.name) ? room.author.name : "Chủ phòng";
+                    const ownerNameDisplay = document.getElementById('owner-name-display');
+                    ownerNameDisplay.textContent = ownerName;
+                    const ownerStatus = document.createElement('span');
+                    ownerStatus.className = 'badge bg-warning-subtle text-warning-emphasis ms-1 border border-warning-subtle rounded-pill';
+                    ownerStatus.style.fontSize = '0.65rem';
+                    ownerStatus.textContent = 'Danh tính chưa xác minh';
+                    ownerNameDisplay.append(ownerStatus);
+
+                    const nameParts = ownerName.trim().split(' ');
+                    const avatarText = nameParts.length >= 2
+                        ? nameParts[0][0] + nameParts[nameParts.length - 1][0]
+                        : ownerName.substring(0, 2);
+                    document.getElementById('owner-avatar').innerText = avatarText.toUpperCase();
+
+                    // Cấu hình nút Chat & Kiểm tra trạng thái phòng đã cho thuê
+                    const chatBtn = document.getElementById('btn-chat-owner');
+                    const viewingBtn = document.getElementById('btn-request-viewing');
+                    const statusBadge = document.getElementById('room-status-badge');
+
+                    if (room.status === 'rented') {
+                        if (statusBadge) statusBadge.classList.remove('d-none');
+                        viewingBtn.disabled = true;
+                        viewingBtn.textContent = 'Phòng này đã được cho thuê';
+                        chatBtn.className = "btn btn-secondary btn-lg fw-bold rounded-pill py-3 shadow-sm disabled";
+                        chatBtn.innerHTML = " Phòng này đã được cho thuê";
+                        chatBtn.onclick = null;
+                    } else {
+                        if (localStorage.getItem('isLoggedIn') === 'true') {
+                            let roles = [];
+                            try {
+                                roles = JSON.parse(localStorage.getItem('user') || '{}').roles || [];
+                            } catch (error) {
+                                console.error('Không thể kiểm tra quyền đặt lịch:', error);
+                            }
+                            if (!Array.isArray(roles) || !roles.includes('student')) {
+                                viewingBtn.disabled = true;
+                                viewingBtn.textContent = 'Dành cho tài khoản người thuê';
+                            }
+                        }
+                        chatBtn.onclick = () => {
+                            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+                            if (!isLoggedIn) {
+                                const wantToLogin = window.confirm(" Bạn cần đăng nhập để nhắn tin. Chuyển sang trang Đăng nhập nhé?");
+                                if (wantToLogin) window.location.href = "login.html";
+                                return;
+                            }
+                            // Truyền đầy đủ cả tên chủ phòng, tên bài đăng và ID phòng sang trang Chat
+                            window.location.href = `chat.html?name=${encodeURIComponent(ownerName)}&room=${encodeURIComponent(room.title)}&roomId=${encodeURIComponent(room._id)}`;
+                        };
+                    }
+
+                    // Tải và hiển thị đánh giá từ MongoDB
+                    renderReviewsList(room.reviews);
+
+                    loadingSpinner.style.display = 'none';
+                    roomContent.style.display = 'flex';
+                })
+                .catch(error => {
+                    loadingSpinner.textContent = error.message;
+                    console.error("Lỗi tải chi tiết phòng:", error);
+                });
+        });
+    </script>
+</body>
+
+</html>
